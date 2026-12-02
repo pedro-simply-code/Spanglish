@@ -1,0 +1,1 @@
+ALTER TABLE "user_preferences" ADD COLUMN "retention_guide_completed" boolean DEFAULT false NOT NULL;

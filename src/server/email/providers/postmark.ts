@@ -6,6 +6,7 @@ export async function sendViaPostmark(input: {
   to: string;
   subject: string;
   text: string;
+  attachments?: { filename: string; content: string; contentType: string }[];
 }) {
   const t = await getTranslations("ops.providers");
   if (!env.POSTMARK_SERVER_TOKEN || !env.EMAIL_FROM) {
@@ -24,6 +25,12 @@ export async function sendViaPostmark(input: {
       Subject: input.subject,
       TextBody: input.text,
       MessageStream: env.POSTMARK_MESSAGE_STREAM,
+      Attachments: (input.attachments ?? []).map((file) => ({
+        Name: file.filename,
+        Content: Buffer.from(file.content).toString("base64"),
+        ContentType: file.contentType,
+        ContentID: null,
+      })),
     });
     return { ok: true as const };
   } catch (error) {

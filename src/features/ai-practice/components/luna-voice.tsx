@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Collapse from "@mui/material/Collapse";
@@ -47,6 +48,7 @@ import { useAppToast } from "@/lib/use-app-toast";
 const MIN_ANSWERS_FOR_REPORT = 2;
 /** Pause (ms) after the student stops talking before the answer is sent. */
 const SILENCE_MS = 2800;
+const SILENCE_MS_LIVEKIT = 1600;
 /** Tries without hearing anything before waiting for a tap. */
 const MAX_SILENT_TRIES = 2;
 const TURN_URL = "/api/ai/voice/turn";
@@ -63,16 +65,45 @@ function takeSentences(buffer: string, all: boolean): [string, string] {
   return end < 0 ? ["", buffer] : [buffer.slice(0, end).trim(), buffer.slice(end)];
 }
 
+export type LunaSpeechApi = ReturnType<typeof useSpanishSpeech> & {
+  connectError?: boolean;
+  /** LiveKit session connected (speak-livekit only). */
+  livekitReady?: boolean;
+  /** Luna voice agent is in the LiveKit room (speak-livekit only). */
+  agentReady?: boolean;
+  /** Luna voice worker never joined the room (speak-livekit only). */
+  agentMissing?: boolean;
+  /** Blocks until the Luna agent joins (speak-livekit only). */
+  waitForAgent?: () => Promise<boolean>;
+};
+
+type LunaVoiceSessionProps = {
+  conversation: AiConversationDetail;
+  speech: LunaSpeechApi;
+  backHref: string;
+  /** full: browser voice + speed · speed: speed only (LiveKit Daniela) · hidden */
+  voiceSettings: "full" | "speed" | "hidden";
+  /** browser: Web Speech · livekit: mic + STT/TTS through LiveKit */
+  micMode?: "browser" | "livekit";
+  titleSuffix?: string;
+};
+
 /**
  * Habla con la IA: a spoken room with Luna. No text: the student allows the
  * microphone, Luna says her line, then the mic listens and sends the answer
  * after a pause. A written report is shown when the practice ends.
  */
-export function LunaVoice({ conversation }: { conversation: AiConversationDetail }) {
+export function LunaVoiceSession({
+  conversation,
+  speech,
+  backHref,
+  voiceSettings,
+  micMode = "browser",
+  titleSuffix,
+}: LunaVoiceSessionProps) {
   const t = useTranslations("student.ai.luna");
   const router = useRouter();
   const { showError } = useAppToast();
-  const speech = useSpanishSpeech();
   const [pending, startTransition] = useTransition();
   const [thinking, setThinking] = useState(false);
   const [started, setStarted] = useState(false);
@@ -81,6 +112,8 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
   const [heardSomething, setHeardSomething] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  /** LiveKit: waiting for Luna agent after the student taps start. */
+  const [joiningAgent, setJoiningAgent] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const translation = useConversationTranslation(conversation.id, conversation.messages);
 
@@ -100,6 +133,7 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
   const spokenRef = useRef<string | null>(null);
   /** Increases with every turn; a turn that was paused or replaced stops there. */
   const turnRef = useRef(0);
+  const lastSubmitRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   // Keep the latest lines of the transcript in view.
   useEffect(() => {
     const el = transcriptRef.current;
@@ -181,11 +215,22 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
       say(true);
       setThinking(false);
       router.refresh();
-      const completed = await Promise.all(spoken);
+      await Promise.all(spoken);
       if (turn !== turnRef.current || pausedRef.current) return;
       if (failed) setMissed(true);
-      else if (!finishedNow && completed.every(Boolean)) listen();
+      else if (!finishedNow) listen();
     })();
+  };
+
+  const sendHeardOnce = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return false;
+    const now = Date.now();
+    if (trimmed === lastSubmitRef.current.text && now - lastSubmitRef.current.at < 4000) return false;
+    lastSubmitRef.current = { text: trimmed, at: now };
+    silentTries.current = 0;
+    runTurn({ text: trimmed });
+    return true;
   };
 
   /** Sends what was heard right away (after the pause, or "Ya terminé"). */
@@ -198,8 +243,7 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
       setMissed(true);
       return;
     }
-    silentTries.current = 0;
-    runTurn({ text });
+    sendHeardOnce(text);
   };
 
   const listen = () => {
@@ -213,7 +257,10 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
         if (text) setHeardSomething(true);
         // Send after a pause in the student's speech.
         clearSilence();
-        if (text) silenceTimer.current = window.setTimeout(submitHeard, SILENCE_MS);
+        if (text) {
+          const pauseMs = micMode === "livekit" ? SILENCE_MS_LIVEKIT : SILENCE_MS;
+          silenceTimer.current = window.setTimeout(submitHeard, pauseMs);
+        }
       },
       onError: speechError,
       onEnd: () => {
@@ -221,8 +268,7 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
         if (pausedRef.current) return;
         const text = heardRef.current.trim();
         if (text) {
-          silentTries.current = 0;
-          runTurn({ text });
+          if (!sendHeardOnce(text)) return;
         } else if (silentTries.current < MAX_SILENT_TRIES) {
           silentTries.current += 1;
           window.setTimeout(listen, 300);
@@ -254,6 +300,12 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
   useEffect(() => () => clearSilence(), []);
 
   const begin = async () => {
+    if (micMode === "livekit" && speech.waitForAgent && !speech.agentReady) {
+      setJoiningAgent(true);
+      const agentOk = await speech.waitForAgent();
+      setJoiningAgent(false);
+      if (!agentOk) return;
+    }
     const allowed = await speech.requestMicrophone();
     if (!allowed) {
       showError({ message: t("micErrors.permission") });
@@ -300,9 +352,11 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
     });
   };
 
-  const status = !started && !finished
-    ? t("status.ready")
-    : paused
+  const status = joiningAgent
+    ? t("status.waitingAgent")
+    : !started && !finished
+      ? t("status.ready")
+      : paused
       ? t("status.paused")
       : pending || thinking
         ? reporting || finished
@@ -325,7 +379,7 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
       <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
         <Button
           component={Link}
-          href={SPEAK_PATH}
+          href={backHref}
           startIcon={<IconArrowLeft size={16} />}
           size="small"
           onClick={() => {
@@ -349,7 +403,10 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
             <CardContent sx={{ p: { xs: "20px", md: "24px" } }}>
               <Stack alignItems="center" spacing={2} textAlign="center">
                 <LunaAvatar size={200} talking={speech.speaking} listening={speech.listening} />
-                <Typography variant="h5">{conversation.title}</Typography>
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" justifyContent="center">
+                  <Typography variant="h5">{conversation.title}</Typography>
+                  {titleSuffix ? <Chip size="small" label={titleSuffix} color="primary" variant="outlined" /> : null}
+                </Stack>
                 <Typography
                   variant="h6"
                   color={speech.listening ? "success.main" : "text.secondary"}
@@ -360,20 +417,45 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
                   {status}
                 </Typography>
 
-                {!finished && !speech.canListen ? (
+                {!finished && micMode === "browser" && !speech.canListen ? (
                   <Alert severity="warning" sx={{ textAlign: "left" }}>
                     {t("noMic")}
                   </Alert>
-                ) : !finished && !started ? (
+                ) : !finished && micMode === "livekit" && speech.connectError ? (
+                  <Alert severity="error" sx={{ textAlign: "left" }}>
+                    {t("livekitError")}
+                  </Alert>
+                ) : !finished && micMode === "livekit" && speech.agentMissing && !joiningAgent ? (
+                  <Alert severity="warning" sx={{ textAlign: "left" }}>
+                    {t("livekitAgentMissing")}
+                  </Alert>
+                ) : !finished && micMode === "livekit" && !speech.canListen ? (
+                  <Alert severity="info" sx={{ textAlign: "left" }}>
+                    {t("livekitConnecting")}
+                  </Alert>
+                ) : !finished && !started && joiningAgent ? (
+                  <Stack spacing={1.5} alignItems="center" width="100%" maxWidth={400}>
+                    <LinearProgress sx={{ width: "100%" }} />
+                    <Typography variant="body2" color="text.secondary">
+                      {t("livekitWaitingAgent")}
+                    </Typography>
+                  </Stack>
+                ) : !finished &&
+                  !started &&
+                  (micMode === "browser" ? speech.canListen && speech.canSpeak : speech.livekitReady && speech.canListen) ? (
                   <Stack spacing={1.5} alignItems="center">
                     <Typography variant="body2" color="text.secondary" maxWidth={460}>
-                      {t("gate")}
+                      {micMode === "livekit" ? t("gateLivekit") : t("gate")}
                     </Typography>
+                    {micMode === "livekit" && speech.agentReady ? (
+                      <Chip size="small" color="success" variant="outlined" label={t("livekitAgentReady")} />
+                    ) : null}
                     <Button
                       variant="contained"
                       size="large"
                       startIcon={<IconMicrophone size={22} />}
                       onClick={begin}
+                      disabled={joiningAgent}
                       sx={{ borderRadius: 8, px: 4, py: 1.5 }}
                     >
                       {t("allowAndStart")}
@@ -437,7 +519,7 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
                   <UsageMeter conversation={conversation} />
                 </Box>
 
-                {!finished && speech.canSpeak ? (
+                {!finished && speech.canSpeak && voiceSettings !== "hidden" ? (
                   <Box width="100%" maxWidth={520}>
                     <Button
                       size="small"
@@ -445,10 +527,10 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
                       startIcon={<IconAdjustmentsHorizontal size={16} />}
                       onClick={() => setShowSettings((value) => !value)}
                     >
-                      {t("voiceSettings")}
+                      {voiceSettings === "speed" ? t("speedSettings") : t("voiceSettings")}
                     </Button>
                     <Collapse in={showSettings}>
-                      <VoiceSettings speech={speech} />
+                      <VoiceSettings speech={speech} mode={voiceSettings === "speed" ? "livekit" : "browser"} />
                     </Collapse>
                   </Box>
                 ) : null}
@@ -529,28 +611,52 @@ export function LunaVoice({ conversation }: { conversation: AiConversationDetail
   );
 }
 
-/** Voice and speed for Luna (the browser's own Spanish voices, saved per device). */
-function VoiceSettings({ speech }: { speech: ReturnType<typeof useSpanishSpeech> }) {
+export function LunaVoice({ conversation }: { conversation: AiConversationDetail }) {
+  const speech = useSpanishSpeech();
+  return (
+    <LunaVoiceSession
+      conversation={conversation}
+      speech={speech}
+      backHref={SPEAK_PATH}
+      voiceSettings="full"
+    />
+  );
+}
+
+/** Voice and speed for Luna (browser) or speed only (LiveKit Daniela). */
+function VoiceSettings({
+  speech,
+  mode,
+}: {
+  speech: LunaSpeechApi;
+  mode: "browser" | "livekit";
+}) {
   const t = useTranslations("student.ai.luna");
   const busy = speech.listening;
   return (
     <Stack spacing={2} pt={1.5} textAlign="left">
-      <TextField
-        select
-        size="small"
-        label={t("voice")}
-        value={speech.voices.some((voice) => voice.id === speech.prefs.voiceId) ? speech.prefs.voiceId : ""}
-        onChange={(event) => speech.setPrefs({ ...speech.prefs, voiceId: event.target.value || null })}
-        helperText={speech.voices.length ? t("voiceHelp") : t("noVoices")}
-        slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-      >
-        <MenuItem value="">{t("voiceAuto")}</MenuItem>
-        {speech.voices.map((voice) => (
-          <MenuItem key={voice.id} value={voice.id}>
-            {voice.name} ({voice.lang})
-          </MenuItem>
-        ))}
-      </TextField>
+      {mode === "browser" ? (
+        <TextField
+          select
+          size="small"
+          label={t("voice")}
+          value={speech.voices.some((voice) => voice.id === speech.prefs.voiceId) ? speech.prefs.voiceId : ""}
+          onChange={(event) => speech.setPrefs({ ...speech.prefs, voiceId: event.target.value || null })}
+          helperText={speech.voices.length ? t("voiceHelp") : t("noVoices")}
+          slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+        >
+          <MenuItem value="">{t("voiceAuto")}</MenuItem>
+          {speech.voices.map((voice) => (
+            <MenuItem key={voice.id} value={voice.id}>
+              {voice.name} ({voice.lang})
+            </MenuItem>
+          ))}
+        </TextField>
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          {t("livekitVoiceDaniela")}
+        </Typography>
+      )}
       <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
         <Typography variant="body2">{t("speed")}</Typography>
         <ToggleButtonGroup
@@ -567,14 +673,16 @@ function VoiceSettings({ speech }: { speech: ReturnType<typeof useSpanishSpeech>
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
-        <Button
-          size="small"
-          startIcon={<IconVolume size={16} />}
-          disabled={busy || speech.speaking}
-          onClick={() => speech.speak(t("sample"))}
-        >
-          {t("testVoice")}
-        </Button>
+        {mode === "browser" ? (
+          <Button
+            size="small"
+            startIcon={<IconVolume size={16} />}
+            disabled={busy || speech.speaking}
+            onClick={() => speech.speak(t("sample"))}
+          >
+            {t("testVoice")}
+          </Button>
+        ) : null}
       </Stack>
     </Stack>
   );

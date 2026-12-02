@@ -18,11 +18,12 @@ import type { MessageRecipient } from "@/server/messages/recipients";
 type EmailSearchProps = {
   value: string;
   onChange: (value: string) => void;
+  onSubmit?: () => void;
   onToggleSidebar: () => void;
   onPickRecipient?: (recipient: MessageRecipient) => void;
 };
 
-export function EmailSearch({ value, onChange, onToggleSidebar, onPickRecipient }: EmailSearchProps) {
+export function EmailSearch({ value, onChange, onSubmit, onToggleSidebar, onPickRecipient }: EmailSearchProps) {
   const t = useTranslations("apps");
   const [matches, setMatches] = useState<MessageRecipient[]>([]);
 
@@ -72,6 +73,9 @@ export function EmailSearch({ value, onChange, onToggleSidebar, onPickRecipient 
           placeholder={t("email.search.placeholder")}
           variant="outlined"
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") onSubmit?.();
+          }}
           slotProps={{
             input: {
               endAdornment: (

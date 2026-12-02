@@ -106,6 +106,7 @@ const navigationByRole: Record<RoleCode, NavSectionDefinition[]> = {
       labelKey: "nav.studentAi",
       items: [
         { titleKey: "nav.studentSpeak", href: "/speak", icon: IconMicrophone },
+        { titleKey: "nav.studentSpeakLivekit", href: "/speak-livekit", icon: IconMicrophone },
         { titleKey: "nav.studentChat", href: "/chat", icon: IconMessageChatbot },
       ],
     },
@@ -209,13 +210,20 @@ const navigationByRole: Record<RoleCode, NavSectionDefinition[]> = {
   ],
 };
 
-export function getNavSections(role: RoleCode, t: NavTranslator): NavSection[] {
+type NavOptions = { studentAiChatNav?: boolean };
+
+export function getNavSections(role: RoleCode, t: NavTranslator, options?: NavOptions): NavSection[] {
   return navigationByRole[role].map((section) => ({
     label: section.labelKey ? t(section.labelKey) : "",
-    items: section.items.map(({ titleKey, ...item }) => ({
-      ...item,
-      title: t(titleKey),
-    })),
+    items: section.items
+      .filter(
+        (item) =>
+          !(role === "student" && item.href === "/chat" && options?.studentAiChatNav === false),
+      )
+      .map(({ titleKey, ...item }) => ({
+        ...item,
+        title: t(titleKey),
+      })),
   }));
 }
 

@@ -25,6 +25,7 @@ import {
   IconTrendingDown,
   IconTrendingUp,
   IconUserExclamation,
+  IconUserOff,
   IconUsers,
   IconVideo,
   IconVideoOff,
@@ -44,6 +45,7 @@ type ManagerOverviewProps = {
 
 const pendingIcons: Record<ManagerPendingItem["kind"], ComponentType<{ size?: number }>> = {
   notOpened: IconVideoOff,
+  teacherNoShow: IconUserOff,
   applications: IconSchool,
   materials: IconFileCheck,
   lowRating: IconStarOff,
@@ -57,6 +59,8 @@ const pendingIcons: Record<ManagerPendingItem["kind"], ComponentType<{ size?: nu
 const severityColor = { high: "error", normal: "warning", low: "default" } as const;
 
 const flagColor: Record<ManagerTeamRow["flags"][number], "error" | "warning" | "default"> = {
+  noShow: "error",
+  late: "warning",
   noAvailability: "error",
   lowRating: "error",
   toGrade: "warning",
@@ -87,6 +91,11 @@ export function ManagerOverview({ firstName, timeZone, now, home }: ManagerOverv
         return {
           title: t("pending.notOpened", { topic: item.topic }),
           detail: t("pending.notOpenedDetail", { teacher: item.teacherName, minutes: item.minutes }),
+        };
+      case "teacherNoShow":
+        return {
+          title: t("pending.teacherNoShow", { teacher: item.teacherName, topic: item.topic }),
+          detail: t("pending.teacherNoShowDetail", { date: dateTime(item.startsAt) }),
         };
       case "applications":
         return { title: t("pending.applications", { count: item.count }), detail: t("pending.applicationsDetail") };
@@ -171,6 +180,7 @@ export function ManagerOverview({ firstName, timeZone, now, home }: ManagerOverv
     { key: "outOfCredits", value: students.outOfCredits, tone: "warning.main" },
     { key: "idleWithCredits", value: students.idleWithCredits, tone: "warning.main" },
     { key: "trialsNoPurchase", value: students.trialsNoPurchase, tone: "warning.main" },
+    { key: "noShows30", value: students.noShows30, tone: "warning.main" },
   ] as const;
 
   const moneyRows = [
@@ -383,6 +393,7 @@ export function ManagerOverview({ firstName, timeZone, now, home }: ManagerOverv
                       {teacher.levelName} ·{" "}
                       {teacher.ratingCount ? `${teacher.ratingAverage.toFixed(1)} ★` : t("noRatings")} ·{" "}
                       {t("teacherLine", { upcoming: teacher.upcoming, taught: teacher.classesTaught })}
+                      {teacher.punctualityPct !== null ? ` · ${t("punctuality", { percent: teacher.punctualityPct })}` : ""}
                     </Typography>
                   </Box>
                   <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap justifyContent="flex-end" sx={{ maxWidth: { xs: 130, sm: 260 } }}>

@@ -7,6 +7,9 @@ import { addLocalDays, zonedParts, zonedTimeToUtc } from "@/lib/timezone";
 import { getTeacherTimeZone, listAvailability } from "@/server/classes/availability";
 import { db } from "@/server/db";
 import { calendarFeeds, classParticipants, classSessions, users } from "@/server/db/schema";
+import { icsDate, icsText } from "@/lib/ics";
+
+export { buildClassInvite } from "@/lib/ics";
 
 /*
  * Calendar data per dashboard (the admin has no calendar):
@@ -196,12 +199,6 @@ export async function userForFeedToken(token: string) {
     .limit(1);
   return user ?? null;
 }
-
-function icsText(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-}
-
-const icsDate = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 /** iCalendar text for a feed (past 30 days to 90 days ahead). */
 export function buildIcs(input: { name: string; classes: CalendarClass[]; baseUrl: string }) {

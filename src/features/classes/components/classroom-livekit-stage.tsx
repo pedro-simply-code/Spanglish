@@ -14,6 +14,7 @@ import ListItemAvatar from "@mui/material/ListItemAvatar";
 import ListItemText from "@mui/material/ListItemText";
 import Stack from "@mui/material/Stack";
 import Badge from "@mui/material/Badge";
+import Drawer from "@mui/material/Drawer";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Tooltip from "@mui/material/Tooltip";
@@ -60,6 +61,7 @@ import {
   getClassLiveSessionStatusAction,
   listClassroomChatMessagesAction,
   muteClassroomParticipantAction,
+  setClassroomTranscriptionAction,
   sendClassroomChatMessageAction,
 } from "@/features/classes/classroom-actions";
 import { ClassroomChat } from "@/features/classes/components/classroom-chat";
@@ -347,6 +349,36 @@ export function ClassroomLiveKitStage({
   const [sidebarTab, setSidebarTab] = useState<"participants" | "chat" | "transcript">(
     "participants",
   );
+  const [liveTranscriptionOn, setLiveTranscriptionOn] = useState(false);
+  const liveTranscriptionOnRef = useRef(false);
+  useEffect(() => {
+    liveTranscriptionOnRef.current = liveTranscriptionOn;
+  }, [liveTranscriptionOn]);
+  const showTranscriptUi = liveTranscriptionOn;
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const stageLayoutRef = useRef<HTMLDivElement>(null);
+  /** Side panel needs ~640px (stage + 280px transcript/chat column). */
+  const [dockSidebar, setDockSidebar] = useState(true);
+
+  const openSidebarTab = useCallback(
+    (tab: "participants" | "chat" | "transcript") => {
+      if (tab === "transcript" && !showTranscriptUi) return;
+      setSidebarTab(tab);
+      if (!dockSidebar) setSidebarOpen(true);
+    },
+    [dockSidebar, showTranscriptUi],
+  );
+
+  useEffect(() => {
+    const el = stageLayoutRef.current;
+    if (!el) return;
+    const minDockWidth = 640;
+    const update = () => setDockSidebar(el.clientWidth >= minDockWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const [screenShareRequests, setScreenShareRequests] = useState<
     { identity: string; name: string }[]
   >([]);
@@ -438,6 +470,27 @@ export function ClassroomLiveKitStage({
   }, [canModerate, classId, liveRoom]);
 
   const captions = useClassroomCaptions({ room: liveRoom, classId, guestJoinToken });
+  const transcriberWarnedRef = useRef(false);
+
+  useEffect(() => {
+    if (!liveTranscriptionOn) {
+      transcriberWarnedRef.current = false;
+      return;
+    }
+    if (!liveRoom || captions.active || captions.lines.length > 0) return;
+    const id = window.setTimeout(() => {
+      if (transcriberWarnedRef.current || captions.active || captions.lines.length > 0) return;
+      transcriberWarnedRef.current = true;
+      showInfo({ message: t("actions.transcriberNotJoined") });
+    }, 25_000);
+    return () => window.clearTimeout(id);
+  }, [captions.active, captions.lines.length, liveRoom, liveTranscriptionOn, showInfo, t]);
+
+  useEffect(() => {
+    if (!showTranscriptUi && sidebarTab === "transcript") {
+      setSidebarTab("participants");
+    }
+  }, [showTranscriptUi, sidebarTab]);
 
   const resolveStageCameraIdentity = useCallback((layout: LayoutSnapshot) => {
     if (layout.viewMode === "speaker" && layout.pinnedIdentity) {
@@ -662,15 +715,40 @@ export function ClassroomLiveKitStage({
     [detachVideo, getTileHost],
   );
 
+  const applyAudienceLiveTranscription = useCallback((enabled: boolean) => {
+    if (canModerateRef.current) return;
+    setLiveTranscriptionOn(enabled);
+    if (!enabled) {
+      setSidebarTab((tab) => (tab === "transcript" ? "participants" : tab));
+    }
+  }, []);
+
+  const syncHostLiveTranscriptionMetadata = useCallback(async (enabled: boolean) => {
+    const room = roomRef.current;
+    if (!room || !canModerateRef.current) return;
+    const meta = parseClassroomParticipantMetadata(room.localParticipant.metadata);
+    try {
+      await room.localParticipant.setMetadata(
+        JSON.stringify({ ...meta, liveTranscription: enabled }),
+      );
+    } catch {
+      /* room disconnecting */
+    }
+  }, []);
+
   const ingestParticipantMeta = useCallback((participant: Participant) => {
     const meta = parseClassroomParticipantMetadata(participant.metadata);
     const avatarUrl = meta.avatarUrl?.trim();
-    if (!avatarUrl) return;
-    setParticipantAvatars((prev) => ({
-      ...prev,
-      [participant.identity]: avatarUrl,
-    }));
-  }, []);
+    if (avatarUrl) {
+      setParticipantAvatars((prev) => ({
+        ...prev,
+        [participant.identity]: avatarUrl,
+      }));
+    }
+    if (!participant.isLocal && typeof meta.liveTranscription === "boolean") {
+      applyAudienceLiveTranscription(meta.liveTranscription);
+    }
+  }, [applyAudienceLiveTranscription]);
 
   const syncParticipantCovers = useCallback(() => {
     const room = roomRef.current;
@@ -929,6 +1007,55 @@ export function ClassroomLiveKitStage({
     },
     [publishTopic],
   );
+
+  const toggleLiveTranscription = useCallback(() => {
+    if (!canModerate) return;
+    if (!recordingConfig.transcriptionAvailable) {
+      showError({ message: t("toolbar.transcribeNeedsAgent") });
+      return;
+    }
+    const enabled = !liveTranscriptionOn;
+    setLiveTranscriptionOn(enabled);
+    void syncHostLiveTranscriptionMetadata(enabled);
+    broadcastHostSignal({ type: "transcription", enabled });
+    if (enabled) {
+      setSidebarTab("transcript");
+      if (!dockSidebar) setSidebarOpen(true);
+    } else {
+      setSidebarTab((tab) => (tab === "transcript" ? "participants" : tab));
+    }
+    void setClassroomTranscriptionAction(classId, enabled)
+      .then((result) => {
+        if (!result.ok) showError({ message: result.message });
+        else if (enabled) showSuccess({ message: result.message });
+      })
+      .catch(() => undefined);
+  }, [
+    broadcastHostSignal,
+    canModerate,
+    classId,
+    dockSidebar,
+    liveTranscriptionOn,
+    recordingConfig.transcriptionAvailable,
+    showError,
+    showSuccess,
+    syncHostLiveTranscriptionMetadata,
+    t,
+  ]);
+
+  /** Late joiners: host rebroadcasts; metadata covers the gap if a packet is missed. */
+  useEffect(() => {
+    if (!liveRoom || !canModerate) return;
+    const onPeerJoined = () => {
+      if (liveTranscriptionOnRef.current) {
+        broadcastHostSignal({ type: "transcription", enabled: true });
+      }
+    };
+    liveRoom.on(RoomEvent.ParticipantConnected, onPeerJoined);
+    return () => {
+      liveRoom.off(RoomEvent.ParticipantConnected, onPeerJoined);
+    };
+  }, [broadcastHostSignal, canModerate, liveRoom]);
 
   const sendScreenShareRequest = useCallback(
     (requested: boolean) => {
@@ -1262,14 +1389,18 @@ export function ClassroomLiveKitStage({
           }
           if (signal.type === "mute_all") {
             const activeRoom = roomRef.current;
-            if (activeRoom) {
-              refreshRoster(activeRoom);
-              syncStream();
-            }
             const audienceStudent =
               !canModerateRef.current && !guestSelfServeMediaRef.current;
-            if (audienceStudent) {
+            if (activeRoom && audienceStudent) {
+              setSpeakTurnGranted(false);
+              void activeRoom.localParticipant.setMicrophoneEnabled(false).then(() => {
+                refreshRoster(activeRoom);
+                syncStream();
+              });
               showInfo({ message: t("signals.mutedAll") });
+            } else if (activeRoom) {
+              refreshRoster(activeRoom);
+              syncStream();
             }
             return;
           }
@@ -1279,6 +1410,17 @@ export function ClassroomLiveKitStage({
             if (audienceStudent) {
               setAudienceMicLocked(signal.locked);
               setRequireHostMicApproval(signal.locked);
+            }
+            return;
+          }
+          if (signal.type === "transcription") {
+            if (canModerateRef.current) {
+              setLiveTranscriptionOn(signal.enabled);
+              if (!signal.enabled) {
+                setSidebarTab((tab) => (tab === "transcript" ? "participants" : tab));
+              }
+            } else {
+              applyAudienceLiveTranscription(signal.enabled);
             }
             return;
           }
@@ -1587,6 +1729,163 @@ export function ClassroomLiveKitStage({
   const showStageDock =
     showScreenShareDock || showRaisedHandDock || showFilmstripDock;
 
+  const sidebarTabs = (
+    <Tabs
+      value={sidebarTab}
+      onChange={(_event, value: "participants" | "chat" | "transcript") => setSidebarTab(value)}
+      variant="fullWidth"
+      sx={{
+        minHeight: 40,
+        borderBottom: "1px solid rgba(255,255,255,0.08)",
+        "& .MuiTab-root": { color: "rgba(255,255,255,0.55)", minHeight: 40, py: 0.5 },
+        "& .Mui-selected": { color: "#fff" },
+        "& .MuiTabs-indicator": { bgcolor: "primary.main" },
+      }}
+    >
+      <Tab
+        value="participants"
+        icon={<IconUsers size={18} />}
+        aria-label={t("stage.peopleTab")}
+        title={t("stage.peopleTab")}
+      />
+      <Tab
+        value="chat"
+        icon={<IconMessageCircle size={18} />}
+        aria-label={t("stage.chatTab")}
+        title={t("stage.chatTab")}
+      />
+      {showTranscriptUi ? (
+        <Tab
+          value="transcript"
+          icon={
+            <Badge
+              variant="dot"
+              color="primary"
+              invisible={!captions.active || sidebarTab === "transcript"}
+            >
+              <IconFileText size={18} />
+            </Badge>
+          }
+          aria-label={t("stage.transcriptTab")}
+          title={t("stage.transcriptTab")}
+        />
+      ) : null}
+    </Tabs>
+  );
+
+  const sidebarBody =
+    sidebarTab === "chat" ? (
+      <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <ClassroomChat messages={chatMessages} onSend={sendChat} />
+      </Box>
+    ) : sidebarTab === "transcript" ? (
+      <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <ClassroomTranscriptPanel lines={captions.lines} active={captions.active} />
+      </Box>
+    ) : (
+      <>
+        <Box sx={{ px: 2, py: 1 }}>
+          <Typography variant="caption" color="rgba(255,255,255,0.55)">
+            {t("stage.pinHint")}
+          </Typography>
+        </Box>
+        <List dense sx={{ flex: 1, overflow: "auto" }}>
+          {roster.map((person) => (
+            <ListItem
+              key={person.identity}
+              secondaryAction={
+                !person.isLocal ? (
+                  <Tooltip
+                    title={
+                      (viewMode === "gallery"
+                        ? galleryFocusIdentity
+                        : pinnedIdentity) === person.identity
+                        ? t("stage.unpin")
+                        : t("stage.pinSpotlight")
+                    }
+                  >
+                    <IconButton
+                      edge="end"
+                      size="small"
+                      onClick={() => {
+                        if (viewMode === "gallery") {
+                          focusGalleryParticipant(person.identity);
+                          return;
+                        }
+                        setPinnedIdentity((prev) =>
+                          prev === person.identity ? null : person.identity,
+                        );
+                      }}
+                      sx={{
+                        color:
+                          (viewMode === "gallery"
+                            ? galleryFocusIdentity
+                            : pinnedIdentity) === person.identity
+                            ? "primary.main"
+                            : "rgba(255,255,255,0.55)",
+                      }}
+                    >
+                      <IconPin size={16} />
+                    </IconButton>
+                  </Tooltip>
+                ) : null
+              }
+              sx={{ py: 0.75 }}
+            >
+              <ListItemAvatar sx={{ minWidth: 40 }}>
+                <Avatar
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    fontSize: 12,
+                    bgcolor: person.isLocal ? "primary.main" : "grey.700",
+                  }}
+                >
+                  {participantInitials(person.name)}
+                </Avatar>
+              </ListItemAvatar>
+              <ListItemText
+                primary={
+                  <Stack direction="row" spacing={0.5} alignItems="center">
+                    <span>
+                      {person.isLocal ? t("stage.you", { name: person.name }) : person.name}
+                    </span>
+                    {raisedHands.has(person.identity) ? (
+                      <IconHandStop size={14} color="#f5c542" />
+                    ) : null}
+                  </Stack>
+                }
+                secondary={[
+                  person.micOn ? t("stage.micOn") : t("stage.micOff"),
+                  person.cameraOn ? t("stage.cameraOn") : t("stage.cameraOff"),
+                  person.screenSharing ? t("stage.presenting") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                primaryTypographyProps={{ color: "#fff", variant: "body2", component: "div" }}
+                secondaryTypographyProps={{
+                  color: "rgba(255,255,255,0.55)",
+                  variant: "caption",
+                }}
+              />
+            </ListItem>
+          ))}
+        </List>
+      </>
+    );
+
+  const sidebarShellSx = {
+    width: 280,
+    flexShrink: 0,
+    minHeight: 0,
+    alignSelf: "stretch",
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column",
+    bgcolor: "#12131a",
+    borderLeft: "1px solid rgba(255,255,255,0.08)",
+  } as const;
+
   return (
     <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
       {connecting ? (
@@ -1607,7 +1906,7 @@ export function ClassroomLiveKitStage({
         </Stack>
       ) : null}
 
-      <Box sx={{ flex: 1, minHeight: 0, display: "flex" }}>
+      <Box ref={stageLayoutRef} sx={{ flex: 1, minHeight: 0, display: "flex" }}>
         <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", bgcolor: "#000" }}>
           <Box
             ref={mainStageRef}
@@ -1831,163 +2130,29 @@ export function ClassroomLiveKitStage({
           </Box>
         </Box>
 
-        <Box
-          sx={{
-            width: 280,
-            flexShrink: 0,
-            minHeight: 0,
-            alignSelf: "stretch",
-            overflow: "hidden",
-            display: { xs: "none", sm: "flex" },
-            flexDirection: "column",
-            bgcolor: "#12131a",
-            borderLeft: "1px solid rgba(255,255,255,0.08)",
-          }}
-        >
-          <Tabs
-            value={sidebarTab}
-            onChange={(_event, value: "participants" | "chat" | "transcript") =>
-              setSidebarTab(value)
-            }
-            variant="fullWidth"
-            sx={{
-              minHeight: 40,
-              borderBottom: "1px solid rgba(255,255,255,0.08)",
-              "& .MuiTab-root": { color: "rgba(255,255,255,0.55)", minHeight: 40, py: 0.5 },
-              "& .Mui-selected": { color: "#fff" },
-              "& .MuiTabs-indicator": { bgcolor: "primary.main" },
-            }}
-          >
-            <Tab
-              value="participants"
-              icon={<IconUsers size={18} />}
-              aria-label={t("stage.peopleTab")}
-              title={t("stage.peopleTab")}
-            />
-            <Tab
-              value="chat"
-              icon={<IconMessageCircle size={18} />}
-              aria-label={t("stage.chatTab")}
-              title={t("stage.chatTab")}
-            />
-            <Tab
-              value="transcript"
-              icon={
-                <Badge
-                  variant="dot"
-                  color="primary"
-                  invisible={!captions.active || sidebarTab === "transcript"}
-                >
-                  <IconFileText size={18} />
-                </Badge>
-              }
-              aria-label={t("stage.transcriptTab")}
-              title={t("stage.transcriptTab")}
-            />
-          </Tabs>
-
-          {sidebarTab === "chat" ? (
-            <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-              <ClassroomChat messages={chatMessages} onSend={sendChat} />
-            </Box>
-          ) : sidebarTab === "transcript" ? (
-            <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-              <ClassroomTranscriptPanel lines={captions.lines} active={captions.active} />
-            </Box>
-          ) : (
-            <>
-              <Box sx={{ px: 2, py: 1 }}>
-                <Typography variant="caption" color="rgba(255,255,255,0.55)">
-                  {t("stage.pinHint")}
-                </Typography>
-              </Box>
-              <List dense sx={{ flex: 1, overflow: "auto" }}>
-                {roster.map((person) => (
-                  <ListItem
-                    key={person.identity}
-                    secondaryAction={
-                      !person.isLocal ? (
-                        <Tooltip
-                          title={
-                            (viewMode === "gallery"
-                              ? galleryFocusIdentity
-                              : pinnedIdentity) === person.identity
-                              ? t("stage.unpin")
-                              : t("stage.pinSpotlight")
-                          }
-                        >
-                          <IconButton
-                            edge="end"
-                            size="small"
-                            onClick={() => {
-                              if (viewMode === "gallery") {
-                                focusGalleryParticipant(person.identity);
-                                return;
-                              }
-                              setPinnedIdentity((prev) =>
-                                prev === person.identity ? null : person.identity,
-                              );
-                            }}
-                            sx={{
-                              color:
-                                (viewMode === "gallery"
-                                  ? galleryFocusIdentity
-                                  : pinnedIdentity) === person.identity
-                                  ? "primary.main"
-                                  : "rgba(255,255,255,0.55)",
-                            }}
-                          >
-                            <IconPin size={16} />
-                          </IconButton>
-                        </Tooltip>
-                      ) : null
-                    }
-                    sx={{ py: 0.75 }}
-                  >
-                    <ListItemAvatar sx={{ minWidth: 40 }}>
-                      <Avatar
-                        sx={{
-                          width: 32,
-                          height: 32,
-                          fontSize: 12,
-                          bgcolor: person.isLocal ? "primary.main" : "grey.700",
-                        }}
-                      >
-                        {participantInitials(person.name)}
-                      </Avatar>
-                    </ListItemAvatar>
-                    <ListItemText
-                      primary={
-                        <Stack direction="row" spacing={0.5} alignItems="center">
-                          <span>
-                            {person.isLocal ? t("stage.you", { name: person.name }) : person.name}
-                          </span>
-                          {raisedHands.has(person.identity) ? (
-                            <IconHandStop size={14} color="#f5c542" />
-                          ) : null}
-                        </Stack>
-                      }
-                      secondary={[
-                        person.micOn ? t("stage.micOn") : t("stage.micOff"),
-                        person.cameraOn ? t("stage.cameraOn") : t("stage.cameraOff"),
-                        person.screenSharing ? t("stage.presenting") : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      primaryTypographyProps={{ color: "#fff", variant: "body2", component: "div" }}
-                      secondaryTypographyProps={{
-                        color: "rgba(255,255,255,0.55)",
-                        variant: "caption",
-                      }}
-                    />
-                  </ListItem>
-                ))}
-              </List>
-            </>
-          )}
-
-        </Box>
+        {dockSidebar ? (
+          <Box sx={sidebarShellSx}>
+            {sidebarTabs}
+            {sidebarBody}
+          </Box>
+        ) : null}
       </Box>
+
+      <Drawer
+        anchor="right"
+        open={!dockSidebar && sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        PaperProps={{
+          sx: {
+            ...sidebarShellSx,
+            width: { xs: "min(100vw - 48px, 320px)", sm: 300 },
+            borderLeft: "1px solid rgba(255,255,255,0.12)",
+          },
+        }}
+      >
+        {sidebarTabs}
+        {sidebarBody}
+      </Drawer>
 
       <Stack
         direction="row"
@@ -2003,6 +2168,50 @@ export function ClassroomLiveKitStage({
           py: 1,
         }}
       >
+        {!dockSidebar ? (
+          <>
+            <LabeledToolbarTool label={t("stage.peopleTab")} tooltip={t("stage.peopleTab")}>
+              <IconButton
+                size="small"
+                onClick={() => openSidebarTab("participants")}
+                sx={{ color: sidebarTab === "participants" && sidebarOpen ? "primary.main" : "#fff" }}
+              >
+                <IconUsers size={20} />
+              </IconButton>
+            </LabeledToolbarTool>
+            <LabeledToolbarTool label={t("stage.chatTab")} tooltip={t("stage.chatTab")}>
+              <IconButton
+                size="small"
+                onClick={() => openSidebarTab("chat")}
+                sx={{ color: sidebarTab === "chat" && sidebarOpen ? "primary.main" : "#fff" }}
+              >
+                <IconMessageCircle size={20} />
+              </IconButton>
+            </LabeledToolbarTool>
+            {showTranscriptUi ? (
+              <LabeledToolbarTool label={t("stage.transcriptTab")} tooltip={t("stage.transcriptTab")}>
+                <IconButton
+                  size="small"
+                  onClick={() => openSidebarTab("transcript")}
+                  sx={{ color: sidebarTab === "transcript" && sidebarOpen ? "primary.main" : "#fff" }}
+                >
+                  <Badge
+                    variant="dot"
+                    color="primary"
+                    invisible={!captions.active || (sidebarTab === "transcript" && sidebarOpen)}
+                  >
+                    <IconFileText size={20} />
+                  </Badge>
+                </IconButton>
+              </LabeledToolbarTool>
+            ) : null}
+            <Divider
+              flexItem
+              orientation="vertical"
+              sx={{ borderColor: "rgba(255,255,255,0.12)", mx: 0.25, alignSelf: "center", height: 36 }}
+            />
+          </>
+        ) : null}
         {studentAudienceTools ? (
           <LabeledToolbarTool
             label={handRaised ? t("stage.lower") : t("stage.handUp")}
@@ -2056,6 +2265,19 @@ export function ClassroomLiveKitStage({
           onLayoutModeChange={audienceLayoutTools ? setStudentLayout : undefined}
           followHostLayout={studentAudienceTools ? followHostLayout : undefined}
           onFollowHostLayout={studentAudienceTools ? followTeacherLayout : undefined}
+          hostTranscription={
+            canModerate
+              ? {
+                  enabled: liveTranscriptionOn,
+                  onToggle: toggleLiveTranscription,
+                }
+              : undefined
+          }
+          showTranscriptPanel={
+            showTranscriptUi && !canModerate
+              ? { onOpen: () => openSidebarTab("transcript") }
+              : undefined
+          }
         />
         {canModerate ? (
           <>

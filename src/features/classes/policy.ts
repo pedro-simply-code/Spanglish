@@ -15,6 +15,11 @@ import type {
 
 export type { ClassPolicy } from "@/lib/class-policy";
 
+/** Who is asking affects whether the join window applies (teachers may always re-enter). */
+export type JoinStateOptions = {
+  isAssignedTeacher?: boolean;
+};
+
 /** Scoped student translator accepted by the class policy helpers. */
 export type ClassPolicyTranslator = StudentTranslator;
 
@@ -47,8 +52,11 @@ const englishPolicyMessages = {
   "policy.joinTooEarly": "The classroom opens {minutes} minutes before the class starts.",
   "policy.joinRelaxed":
     "Join window relaxed for testing. The room is open before the usual pre-start window.",
-  "policy.joinClosed": "The join window closed {minutes} minutes after the class started.",
+  "policy.joinClosed":
+    "The join window closed. It stays open through the scheduled class time, plus {minutes} minutes after.",
   "policy.joinOpen": "The classroom is open. If your teacher hasn't started the class yet, you'll wait there until they do.",
+  "policy.joinOpenTeacher":
+    "You can join this class anytime before it ends, including if you left the room by mistake.",
 } as const;
 
 type PolicyMessageKey = keyof typeof englishPolicyMessages;
@@ -168,12 +176,13 @@ export function decideClassChange(
 
 export function getJoinWindow(item: LiveClass, policy: ClassPolicy) {
   const start = getClassStart(item);
+  const end = getClassEnd(item);
   return {
     opensAt: new Date(
       start - policy.joinWindowBeforeMinutes * MINUTE_MS,
     ).toISOString(),
     closesAt: new Date(
-      start + policy.joinWindowAfterMinutes * MINUTE_MS,
+      end + policy.joinWindowAfterMinutes * MINUTE_MS,
     ).toISOString(),
   };
 }
@@ -183,6 +192,7 @@ export function getJoinState(
   nowIso: string,
   policy: ClassPolicy = defaultClassPolicy,
   t: ClassPolicyTranslator = englishPolicyTranslator,
+  options?: JoinStateOptions,
 ): JoinState {
   const status = getClassStatus(item, nowIso);
   const { opensAt, closesAt } = getJoinWindow(item, policy);
@@ -202,6 +212,16 @@ export function getJoinState(
 
   if (status === "completed") {
     return unavailable(t("policy.joinCompleted"));
+  }
+
+  if (options?.isAssignedTeacher) {
+    return {
+      status: "open",
+      canJoin: true,
+      opensAt,
+      closesAt,
+      message: t("policy.joinOpenTeacher"),
+    };
   }
 
   if (!policy.relaxJoinWindow && now < new Date(opensAt).getTime()) {

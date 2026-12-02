@@ -40,6 +40,7 @@ export type LiveClass = {
   id: string;
   teacherId: string;
   teacherName: string;
+  teacherEmail: string;
   teacherAvatar: string;
   topic: string;
   description: string;
@@ -116,6 +117,7 @@ export type RecordingClientConfig = {
   cloudReady: boolean;
   autoCloudUpload: boolean;
   serverRecordingAvailable: boolean;
+  transcriptionAvailable: boolean;
 };
 
 export type ClassRescheduleInput = {

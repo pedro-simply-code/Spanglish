@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, asc, ilike, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
 import { getPrimaryRole, type RoleCode } from "@/lib/auth-roles";
 import { db } from "@/server/db";
-import { users } from "@/server/db/schema";
+import { classParticipants, classSessions, users } from "@/server/db/schema";
 
 export type MessageRecipient = {
   email: string;
@@ -44,6 +44,82 @@ export async function searchMessageRecipients(
     role: getPrimaryRole(row.roles),
     bounced: Boolean(row.emailBouncedAt),
   }));
+}
+
+function toSessionTimestamp(value: Date | string | null | undefined): number {
+  if (value == null) return 0;
+  if (value instanceof Date) return value.getTime();
+  const parsed = Date.parse(String(value));
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function mapUserRowToRecipient(row: {
+  name: string;
+  email: string;
+  roles: (typeof users.$inferSelect)["roles"];
+  emailBouncedAt: Date | null;
+}): MessageRecipient {
+  return {
+    email: row.email,
+    name: row.name,
+    role: getPrimaryRole(row.roles),
+    bounced: Boolean(row.emailBouncedAt),
+  };
+}
+
+/** Teachers or students the viewer has shared a class with (most recent first). */
+export async function listClassContactRecipients(viewerUserId: string): Promise<MessageRecipient[]> {
+  const lastSessionAt = sql<Date>`max(${classSessions.startsAt})`;
+
+  const asStudent = await db
+    .select({
+      name: users.name,
+      email: users.email,
+      roles: users.roles,
+      emailBouncedAt: users.emailBouncedAt,
+      lastAt: lastSessionAt,
+    })
+    .from(classParticipants)
+    .innerJoin(classSessions, eq(classSessions.id, classParticipants.sessionId))
+    .innerJoin(users, eq(users.id, classSessions.teacherId))
+    .where(and(eq(classParticipants.userId, viewerUserId), ne(classSessions.teacherId, viewerUserId)))
+    .groupBy(users.id, users.name, users.email, users.roles, users.emailBouncedAt)
+    .orderBy(desc(lastSessionAt))
+    .limit(32);
+
+  const asTeacher = await db
+    .select({
+      name: users.name,
+      email: users.email,
+      roles: users.roles,
+      emailBouncedAt: users.emailBouncedAt,
+      lastAt: lastSessionAt,
+    })
+    .from(classSessions)
+    .innerJoin(classParticipants, eq(classParticipants.sessionId, classSessions.id))
+    .innerJoin(users, eq(users.id, classParticipants.userId))
+    .where(and(eq(classSessions.teacherId, viewerUserId), ne(classParticipants.userId, viewerUserId)))
+    .groupBy(users.id, users.name, users.email, users.roles, users.emailBouncedAt)
+    .orderBy(desc(lastSessionAt))
+    .limit(32);
+
+  const byEmail = new Map<string, { recipient: MessageRecipient; lastAtMs: number }>();
+
+  for (const row of [...asStudent, ...asTeacher]) {
+    const key = row.email.toLowerCase();
+    const lastAtMs = toSessionTimestamp(row.lastAt);
+    const existing = byEmail.get(key);
+    if (existing && existing.lastAtMs >= lastAtMs) continue;
+    byEmail.set(key, {
+      recipient: mapUserRowToRecipient(row),
+      lastAtMs,
+    });
+  }
+
+  return [...byEmail.values()]
+    .sort((a, b) => b.lastAtMs - a.lastAtMs)
+    .map((entry) => entry.recipient)
+    .slice(0, 24);
 }
 
 export async function verifyMessageRecipient(

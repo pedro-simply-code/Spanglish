@@ -1,17 +1,16 @@
-import { inArray } from "drizzle-orm";
-import { resolveTimeZone } from "@/lib/timezone";
-import { db } from "@/server/db";
-import { users } from "@/server/db/schema";
-import { toEmailLocale, type EmailLocale } from "@/server/email/templates";
-import { insertPlatformMessage } from "@/server/messages/mailbox";
-import { getAcademySystemSenderUserId } from "@/server/messages/system-sender";
+import { env } from "@/env";
+import { buildClassInvite } from "@/server/calendar/events";
+import type { EmailLocale } from "@/server/email/templates";
+import { deliverNotice } from "@/server/notifications/deliver";
 
 /*
- * Class notices → Spanglish inbox only. Login verification codes use SMTP/Postmark.
+ * Class notices: in-app inbox, e-mail with a calendar invitation (.ics) and a
+ * push notification on the devices the person turned on.
  */
 
 export type ClassNoticeType =
   | "booked"
+  | "booking-confirmed"
   | "canceled"
   | "rescheduled"
   | "reschedule-requested"
@@ -31,11 +30,19 @@ type NoticeInput = {
   reason?: string;
 };
 
+/** Types that change the class time or status: they carry a calendar invitation. */
+const WITH_INVITE = new Set<ClassNoticeType>(["booked", "booking-confirmed", "canceled", "rescheduled", "reschedule-accepted"]);
+
 const copy: Record<
   EmailLocale,
   Record<ClassNoticeType, { subject: string; body: (input: NoticeInput, when: string, next: string) => string }>
 > = {
   en: {
+    "booking-confirmed": {
+      subject: "Your Spanglish class is booked",
+      body: (input, when) =>
+        `"${input.topic}" (${input.durationMinutes} min) is booked for ${when}. The calendar invitation is attached; we will remind you 24 hours and 1 hour before.`,
+    },
     booked: {
       subject: "New Spanglish class booked",
       body: (input, when) =>
@@ -68,6 +75,11 @@ const copy: Record<
     },
   },
   es: {
+    "booking-confirmed": {
+      subject: "Tu clase de Spanglish está reservada",
+      body: (input, when) =>
+        `"${input.topic}" (${input.durationMinutes} min) quedó reservada para el ${when}. Adjuntamos la invitación de calendario; te recordaremos 24 horas y 1 hora antes.`,
+    },
     booked: {
       subject: "Nueva clase de Spanglish reservada",
       body: (input, when) =>
@@ -101,7 +113,7 @@ const copy: Record<
   },
 };
 
-function formatWhen(date: Date, locale: EmailLocale, timeZone: string) {
+export function formatWhen(date: Date, locale: EmailLocale, timeZone: string) {
   return new Intl.DateTimeFormat(locale === "es" ? "es" : "en-US", {
     timeZone,
     weekday: "long",
@@ -114,44 +126,31 @@ function formatWhen(date: Date, locale: EmailLocale, timeZone: string) {
 }
 
 async function deliver(input: NoticeInput) {
-  const ids = [...new Set(input.recipientIds)];
-  if (!ids.length) return;
+  const appBase = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const startsAt = input.newStartsAt && input.type !== "reschedule-declined" ? input.newStartsAt : input.startsAt;
+  const ics = WITH_INVITE.has(input.type)
+    ? buildClassInvite({
+        classId: input.classId,
+        title: `Spanglish · ${input.topic}`,
+        description: input.topic,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + input.durationMinutes * 60_000),
+        url: `${appBase}/classes/${input.classId}`,
+        canceled: input.type === "canceled",
+      })
+    : undefined;
 
-  const senderUserId = await getAcademySystemSenderUserId();
-  if (!senderUserId) {
-    console.error("[class] no admin user to send platform notices");
-    return;
-  }
-
-  const recipients = await db
-    .select({
-      id: users.id,
-      locale: users.locale,
-      timezone: users.timezone,
-    })
-    .from(users)
-    .where(inArray(users.id, ids));
-
-  for (const recipient of recipients) {
-    const locale = toEmailLocale(recipient.locale);
-    const timeZone = resolveTimeZone(recipient.timezone);
-    const template = copy[locale][input.type];
-    const when = formatWhen(input.startsAt, locale, timeZone);
-    const next = input.newStartsAt ? formatWhen(input.newStartsAt, locale, timeZone) : "";
-    const link = `/classes/${input.classId}`;
-    const body = `${template.body(input, when, next)}\n\n${locale === "es" ? "Ver la clase" : "View the class"}: ${link}`;
-
-    await insertPlatformMessage({
-      senderUserId,
-      recipientUserId: recipient.id,
+  await deliverNotice(input.recipientIds, (recipient) => {
+    const template = copy[recipient.locale][input.type];
+    const when = formatWhen(input.startsAt, recipient.locale, recipient.timeZone);
+    const next = input.newStartsAt ? formatWhen(input.newStartsAt, recipient.locale, recipient.timeZone) : "";
+    return {
       subject: template.subject,
-      body,
-    });
-
-    if (process.env.NODE_ENV !== "production") {
-      console.info(`[class] ${input.type} platform notice for user ${recipient.id}`);
-    }
-  }
+      body: template.body(input, when, next),
+      link: `/classes/${input.classId}`,
+      ics,
+    };
+  });
 }
 
 /** Sends after the response when possible; errors are logged, never thrown. */

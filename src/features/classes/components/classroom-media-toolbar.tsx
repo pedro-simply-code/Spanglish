@@ -6,6 +6,7 @@ import Stack from "@mui/material/Stack";
 import {
   IconCloudUpload,
   IconDownload,
+  IconFileText,
   IconLayoutGrid,
   IconLayoutList,
   IconMicrophone,
@@ -51,6 +52,10 @@ type ClassroomMediaToolbarProps = {
   onRequestLocalRecording?: () => void;
   /** Hide cloud upload buttons (student local recordings). */
   localRecordingOnly?: boolean;
+  /** Host: show live transcript panel for the whole class. */
+  hostTranscription?: { enabled: boolean; onToggle: () => void };
+  /** Audience: open transcript panel after the host enabled it. */
+  showTranscriptPanel?: { onOpen: () => void };
 };
 
 const vDivider = (
@@ -88,6 +93,8 @@ export function ClassroomMediaToolbar({
   localRecordingRequestPending = false,
   onRequestLocalRecording,
   localRecordingOnly = false,
+  hostTranscription,
+  showTranscriptPanel,
 }: ClassroomMediaToolbarProps) {
   const t = useTranslations("classroom");
 
@@ -184,6 +191,46 @@ export function ClassroomMediaToolbar({
               ) : (
                 <IconScreenShare size={20} />
               )}
+            </IconButton>
+          </LabeledToolbarTool>
+        </>
+      ) : null}
+      {hostTranscription ? (
+        <>
+          {vDivider}
+          <LabeledToolbarTool
+            label={
+              hostTranscription.enabled ? t("toolbar.transcribeOn") : t("toolbar.transcribe")
+            }
+            tooltip={
+              hostTranscription.enabled
+                ? t("toolbar.transcribeOnTooltip")
+                : t("toolbar.transcribeTooltip")
+            }
+          >
+            <IconButton
+              size="small"
+              onClick={hostTranscription.onToggle}
+              sx={{ color: hostTranscription.enabled ? "primary.main" : "#fff" }}
+            >
+              <IconFileText size={20} />
+            </IconButton>
+          </LabeledToolbarTool>
+        </>
+      ) : null}
+      {showTranscriptPanel ? (
+        <>
+          {vDivider}
+          <LabeledToolbarTool
+            label={t("toolbar.transcribeView")}
+            tooltip={t("toolbar.transcribeViewTooltip")}
+          >
+            <IconButton
+              size="small"
+              onClick={showTranscriptPanel.onOpen}
+              sx={{ color: "#fff" }}
+            >
+              <IconFileText size={20} />
             </IconButton>
           </LabeledToolbarTool>
         </>

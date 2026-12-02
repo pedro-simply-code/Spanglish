@@ -1,6 +1,9 @@
 import { and, count, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { appNowDate } from "@/lib/app-clock";
+import { teacherAttendance } from "@/server/teaching/attendance";
+import { rowsOf } from "@/server/credits/credits";
+import { getUserPreferences } from "@/server/notifications/preferences";
 import { db } from "@/server/db";
 import {
   assignments,
@@ -46,6 +49,8 @@ export type TeacherHome = {
   hasAvailability: boolean;
   lastClass: TeacherLastClass | null;
   practice: TeacherPracticeActivity[];
+  /** Last 30 days: rooms opened on time and classes missed. */
+  attendance: { classes: number; punctualityPct: number | null; noShows: number };
 };
 
 export async function getTeacherHome(teacherId: string, locale: "en" | "es"): Promise<TeacherHome> {
@@ -108,6 +113,7 @@ export async function getTeacherHome(teacherId: string, locale: "en" | "es"): Pr
       .limit(5),
   ]);
 
+  const shows = (await teacherAttendance(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000), now, [teacherId])).get(teacherId);
   const last = lastRows[0];
   let lastClass: TeacherLastClass | null = null;
   if (last) {
@@ -132,6 +138,11 @@ export async function getTeacherHome(teacherId: string, locale: "en" | "es"): Pr
     rejectedMaterials: rejectedRows,
     hasAvailability: Number(availabilityRows[0]?.value ?? 0) > 0,
     lastClass,
+    attendance: {
+      classes: shows?.classes ?? 0,
+      punctualityPct: shows?.punctualityPct ?? null,
+      noShows: shows?.noShows.length ?? 0,
+    },
     practice: practiceRows.map((row) => ({
       id: row.id,
       studentName: row.studentName,
@@ -182,4 +193,39 @@ export async function getStudentPracticeHome(studentId: string, attachedMaterial
       : Promise.resolve([]),
   ]);
   return { weekXp: Number(xpRows[0]?.xp ?? 0), pending: pendingRows };
+}
+
+export type WeeklyGoal = {
+  classGoal: number;
+  lessonGoal: number;
+  /** Classes this week (Monday to Sunday in the student's zone), booked or taken. */
+  classes: number;
+  /** Practice lessons finished this week. */
+  lessons: number;
+};
+
+export async function getWeeklyGoal(studentId: string, timeZone: string): Promise<WeeklyGoal> {
+  await connection();
+  const now = appNowDate();
+  const [prefs, rows] = await Promise.all([
+    getUserPreferences(studentId),
+    db.execute(sql`
+      WITH week AS (
+        SELECT (date_trunc('week', ${now}::timestamptz AT TIME ZONE ${timeZone}) AT TIME ZONE ${timeZone}) AS start
+      )
+      SELECT
+        (SELECT count(*)::int FROM class_participants cp JOIN class_sessions cs ON cs.id = cp.session_id, week
+          WHERE cp.user_id = ${studentId} AND cs.status <> 'canceled'
+            AND cs.starts_at >= week.start AND cs.starts_at < week.start + interval '7 days') AS classes,
+        (SELECT count(*)::int FROM practice_results pr, week
+          WHERE pr.student_user_id = ${studentId} AND pr.created_at >= week.start) AS lessons
+    `),
+  ]);
+  const row = rowsOf<{ classes: number; lessons: number }>(rows)[0];
+  return {
+    classGoal: prefs.weeklyClassGoal,
+    lessonGoal: prefs.weeklyLessonGoal,
+    classes: Number(row?.classes ?? 0),
+    lessons: Number(row?.lessons ?? 0),
+  };
 }

@@ -71,6 +71,7 @@ type ClassRoomProps = {
   liveSessionEnded?: boolean;
   liveSessionActive: boolean;
   canEndLiveSession: boolean;
+  isAssignedTeacher: boolean;
 };
 
 /**
@@ -98,6 +99,7 @@ export function ClassRoom({
   liveSessionEnded = false,
   liveSessionActive,
   canEndLiveSession,
+  isAssignedTeacher,
 }: ClassRoomProps) {
   const theme = useTheme();
   const t = useTranslations("classroom.room");
@@ -111,7 +113,7 @@ export function ClassRoom({
   const [guestCopied, setGuestCopied] = useState(false);
   const [focusVideo, setFocusVideo] = useState(false);
   const status = getClassStatus(item, now);
-  const join = getJoinState(item, now, policy, tStudent);
+  const join = getJoinState(item, now, policy, tStudent, { isAssignedTeacher });
   const open = join.canJoin;
   const inLiveCall =
     open &&

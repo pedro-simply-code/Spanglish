@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { RoomEvent, type Room } from "livekit-client";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ParticipantKind, RoomEvent, type Room } from "livekit-client";
 import { getClassroomTranscriptAction } from "@/features/classes/classroom-actions";
 import {
   CAPTION_ATTR_FINAL,
@@ -10,6 +10,7 @@ import {
   CAPTION_ATTR_SPEAKER_NAME,
   TRANSCRIPTION_TOPIC,
 } from "@/features/classes/classroom-protocol";
+import { captionLineId, captionTextsLikelySame } from "@/lib/class-captions";
 
 /*
  * Live captions from the classroom agent (agent/classroom-agent.ts). The agent
@@ -33,6 +34,25 @@ export type CaptionLineView = {
 /** Lines kept in the room's transcript panel. */
 const MAX_LINES = 2000;
 const INTERIM_LINE_TTL_MS = 10000;
+/** Extra transcribers (old dispatches) may emit the same final within this window. */
+const FINAL_DUPLICATE_MS = 20_000;
+
+function dedupeCaptionLinesForDisplay(lines: CaptionLineView[]): CaptionLineView[] {
+  const out: CaptionLineView[] = [];
+  for (const line of lines) {
+    if (line.final) {
+      const dup = out.some(
+        (item) =>
+          item.final &&
+          item.identity === line.identity &&
+          captionTextsLikelySame(item.text, line.text),
+      );
+      if (dup) continue;
+    }
+    out.push(line);
+  }
+  return out;
+}
 
 type UseClassroomCaptionsArgs = {
   room: Room | null;
@@ -43,7 +63,12 @@ type UseClassroomCaptionsArgs = {
 /** Whether the classroom agent is in the room (transcribing). */
 function agentPresent(room: Room | null) {
   if (!room) return false;
-  return [...room.remoteParticipants.values()].some((participant) => participant.isAgent);
+  return [...room.remoteParticipants.values()].some(
+    (participant) =>
+      participant.isAgent ||
+      participant.kind === ParticipantKind.AGENT ||
+      participant.identity.startsWith("agent-"),
+  );
 }
 
 export function useClassroomCaptions({ room, classId, guestJoinToken }: UseClassroomCaptionsArgs) {
@@ -75,20 +100,48 @@ export function useClassroomCaptions({ room, classId, guestJoinToken }: UseClass
         next[index] = { ...next[index]!, ...line, updatedAt: now };
         return next;
       }
-      return [...prev, { ...line, at: now, updatedAt: now }].slice(-MAX_LINES);
+
+      let working = prev;
+      if (line.final) {
+        working = prev.filter(
+          (item) =>
+            item.final ||
+            item.identity !== line.identity ||
+            !captionTextsLikelySame(item.text, line.text),
+        );
+        const dup = working.findIndex(
+          (item) =>
+            item.final &&
+            item.identity === line.identity &&
+            captionTextsLikelySame(item.text, line.text) &&
+            now - item.updatedAt < FINAL_DUPLICATE_MS,
+        );
+        if (dup >= 0) return working;
+      }
+
+      return [...working, { ...line, at: now, updatedAt: now }].slice(-MAX_LINES);
     });
   }, []);
 
+  const historyLoadedKey = useRef<string | null>(null);
+
   // What was said before this person joined (or before a reload).
   useEffect(() => {
-    if (!room) return;
+    if (!room) {
+      historyLoadedKey.current = null;
+      return;
+    }
+    const loadKey = `${classId}:${room.name ?? ""}`;
+    if (historyLoadedKey.current === loadKey) return;
+    historyLoadedKey.current = loadKey;
+
     let cancelled = false;
     void getClassroomTranscriptAction(classId, guestJoinToken).then((saved) => {
       if (cancelled || !saved.length) return;
       setLines((prev) => {
-        const live = new Set(prev.map((line) => line.id));
+        const knownIds = new Set(prev.map((line) => line.id));
         const history = saved
-          .filter((line) => !live.has(line.id))
+          .filter((line) => !knownIds.has(line.id))
           .map((line) => {
             const at = Date.parse(line.at);
             return {
@@ -121,8 +174,12 @@ export function useClassroomCaptions({ room, classId, guestJoinToken }: UseClass
         .then((text) => {
           const body = text.trim();
           if (!body) return;
+          const segmentId = attributes[CAPTION_ATTR_SEGMENT] || reader.info.id;
+          const lineId = attributes[CAPTION_ATTR_SEGMENT]
+            ? captionLineId(identity, attributes[CAPTION_ATTR_SEGMENT])
+            : segmentId;
           upsertLine({
-            id: attributes[CAPTION_ATTR_SEGMENT] || reader.info.id,
+            id: lineId,
             identity,
             name:
               room.getParticipantByIdentity(identity)?.name ||
@@ -151,5 +208,7 @@ export function useClassroomCaptions({ room, classId, guestJoinToken }: UseClass
     return () => window.clearInterval(id);
   }, []);
 
-  return { lines, active };
+  const displayLines = useMemo(() => dedupeCaptionLinesForDisplay(lines), [lines]);
+
+  return { lines: displayLines, active };
 }

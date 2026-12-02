@@ -26,6 +26,7 @@ export const adminAuditActionKeys: Record<string, string> = {
   "order.paid": "audit.action.packagePurchased",
   "order.amount_mismatch": "audit.action.stripeAmountMismatch",
   "ai_order.paid": "audit.action.aiCreditsPurchased",
+  "finance.exported": "audit.action.financeExported",
   "ai_order.amount_mismatch": "audit.action.stripeAmountMismatch",
   "ai_pack.saved": "audit.action.aiPackSaved",
   "teacher.stripe_connected": "audit.action.teacherStripeConnected",

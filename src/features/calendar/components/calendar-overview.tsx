@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -19,26 +20,22 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { IconCalendarPlus, IconLink } from "@tabler/icons-react";
-import {
-  addDays,
-  endOfMonth,
-  endOfWeek,
-  format,
-  getDay,
-  startOfMonth,
-  startOfWeek,
-} from "date-fns";
-import enUS from "date-fns/locale/en-US";
-import es from "date-fns/locale/es";
-import { Calendar, dateFnsLocalizer, type View } from "react-big-calendar";
-import "react-big-calendar/lib/css/react-big-calendar.css";
-import "@/features/calendar/calendar.css";
+import { addDays, endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "date-fns";
+import type { View } from "react-big-calendar";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { LinkButton } from "@/components/ui/link-button";
 import {
   loadCalendarAction,
   resetCalendarFeedAction,
 } from "@/features/calendar/actions";
+
+const CalendarRbcBoard = dynamic(
+  () =>
+    import("@/features/calendar/components/calendar-rbc-board").then(
+      (mod) => mod.CalendarRbcBoard,
+    ),
+  { ssr: false, loading: () => null },
+);
 
 export type CalendarRole = "student" | "teacher" | "manager";
 
@@ -110,17 +107,6 @@ export function CalendarOverview({
   const [feedUrl, setFeedUrl] = useState<string | null>(null);
   const [feedPending, startFeed] = useTransition();
   const request = useRef(0);
-
-  const localizer = useMemo(
-    () =>
-      dateFnsLocalizer({
-        format,
-        getDay,
-        startOfWeek: (date: Date) => startOfWeek(date, { weekStartsOn: 1 }),
-        locales: { en: enUS, es },
-      }),
-    [],
-  );
 
   const calendarMessages = useMemo(
     () => ({
@@ -318,8 +304,7 @@ export function CalendarOverview({
 
           <Box sx={{ height: 4 }}>{loading ? <LinearProgress /> : null}</Box>
 
-          <Calendar<Event | (typeof background)[number]>
-            localizer={localizer}
+          <CalendarRbcBoard
             culture={locale}
             messages={calendarMessages}
             events={events}
@@ -338,17 +323,17 @@ export function CalendarOverview({
             selectable={role === "student"}
             onSelectSlot={() => router.push("/classes?tab=book")}
             onSelectEvent={(event) => {
-              if ("item" in event) router.push(`/classes/${event.id}`);
+              const row = event as Event | (typeof background)[number];
+              if ("item" in row) router.push(`/classes/${row.id}`);
             }}
-            tooltipAccessor={(event) =>
-              "item" in event
-                ? `${event.item.title}${
-                    event.item.status === "canceled"
-                      ? t("calendar.event.canceledSuffix")
-                      : ""
+            tooltipAccessor={(event) => {
+              const row = event as Event | (typeof background)[number];
+              return "item" in row
+                ? `${row.item.title}${
+                    row.item.status === "canceled" ? t("calendar.event.canceledSuffix") : ""
                   }`
-                : t("calendar.legend.available")
-            }
+                : t("calendar.legend.available");
+            }}
             eventPropGetter={(event) =>
               eventClass(event as { item?: ClassItem })
             }

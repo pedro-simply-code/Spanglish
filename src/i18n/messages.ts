@@ -18,6 +18,19 @@ import appsEs from "@/i18n/messages/apps.es.json";
 import opsEn from "@/i18n/messages/ops.en.json";
 import opsEs from "@/i18n/messages/ops.es.json";
 
+/** Live classroom toolbar copy (transcription toggle, transcript panel). */
+const classroomToolbarI18nCheck = [
+  classroomEn.classroom.toolbar.transcribe,
+  classroomEn.classroom.toolbar.transcribeOn,
+  classroomEn.classroom.toolbar.transcribeView,
+  classroomEn.classroom.toolbar.transcribeNeedsAgent,
+  classroomEs.classroom.toolbar.transcribe,
+  classroomEs.classroom.toolbar.transcribeOn,
+  classroomEs.classroom.toolbar.transcribeView,
+  classroomEs.classroom.toolbar.transcribeNeedsAgent,
+] as const;
+void classroomToolbarI18nCheck;
+
 const en = {
   ...baseEn,
   ...shellEn,

@@ -57,17 +57,6 @@ const fixtureTopics: Record<string, StudentKey> = {
   "class-0802": "fixtures.classes.class0802.topic",
 };
 
-const fixtureDescriptions: Record<string, StudentKey> = {
-  "class-1003": "fixtures.classes.class1003.description",
-  "class-1004": "fixtures.classes.class1004.description",
-  "class-1001": "fixtures.classes.class1001.description",
-  "class-1002": "fixtures.classes.class1002.description",
-  "class-0901": "fixtures.classes.class0901.description",
-  "class-0902": "fixtures.classes.class0902.description",
-  "class-0801": "fixtures.classes.class0801.description",
-  "class-0802": "fixtures.classes.class0802.description",
-};
-
 const fixtureCancellationReasons: Record<string, StudentKey> = {
   "class-0801": "fixtures.classes.class0801.cancellationReason",
   "class-0802": "fixtures.classes.class0802.cancellationReason",
@@ -86,12 +75,12 @@ function fixtureText(
 export function ClassListCard({ item, now, policy, viewerId }: ClassListCardProps) {
   const t = useTranslations("student");
   const topic = fixtureText(t, fixtureTopics, item.id, item.topic);
-  const description = fixtureText(t, fixtureDescriptions, item.id, item.description);
   const rootT = useTranslations();
   const locale = useLocale();
   const appLocale = isAppLocale(locale) ? locale : defaultLocale;
+  const isTeacher = viewerId === item.teacherId;
   const status = getClassStatus(item, now);
-  const join = getJoinState(item, now, policy, t);
+  const join = getJoinState(item, now, policy, t, { isAssignedTeacher: isTeacher });
   const date = getClassDateParts(item.startsAt, appLocale);
   const changesOpen =
     status === "upcoming" &&
@@ -99,7 +88,6 @@ export function ClassListCard({ item, now, policy, viewerId }: ClassListCardProp
   const muted = status === "canceled";
   // Who the class is with: the teacher for students (plus the partner in a
   // paired class), the students for the teacher, everyone for staff.
-  const isTeacher = viewerId === item.teacherId;
   const students = (item.participants ?? []).filter((person) => person.userId !== viewerId);
   const partners = isTeacher ? [] : students;
   const partnerNames = partners.map((person) => person.name).join(" & ");
@@ -198,11 +186,7 @@ export function ClassListCard({ item, now, policy, viewerId }: ClassListCardProp
               {topic}
             </Typography>
 
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              spacing={{ xs: 0.5, sm: 2 }}
-              mt={1}
-            >
+            <Stack spacing={0.75} mt={1}>
               {isTeacher ? (
                 <Stack direction="row" spacing={1} alignItems="center">
                   <AvatarGroup max={3} sx={{ "& .MuiAvatar-root": { width: 24, height: 24, fontSize: 12 } }}>
@@ -225,35 +209,34 @@ export function ClassListCard({ item, now, policy, viewerId }: ClassListCardProp
                     alt={item.teacherName}
                     sx={{ width: 24, height: 24 }}
                   />
-                  <Typography variant="body2" color="text.secondary">
-                    {t("classes.list.withTeacher", { name: item.teacherName })}
-                    {partners.length
-                      ? ` · ${
-                          viewerIsStudent
-                            ? t("classes.list.withPartner", { name: partnerNames })
-                            : t("classes.list.withStudents", { names: partnerNames })
-                        }`
-                      : ""}
+                  <Typography variant="subtitle2" fontWeight={600}>
+                    {item.teacherName}
                   </Typography>
+                  {partners.length ? (
+                    <Typography variant="body2" color="text.secondary" component="span">
+                      ·{" "}
+                      {viewerIsStudent
+                        ? t("classes.list.withPartner", { name: partnerNames })
+                        : t("classes.list.withStudents", { names: partnerNames })}
+                    </Typography>
+                  ) : null}
                 </Stack>
               )}
-              <Stack direction="row" spacing={0.5} alignItems="center">
-                <IconCalendarEvent size={14} />
-                <Typography variant="body2" color="text.secondary">
-                  {formatClassDateShort(item.startsAt, appLocale)}
-                </Typography>
-              </Stack>
-              <Stack direction="row" spacing={0.5} alignItems="center">
-                <IconClock size={14} />
-                <Typography variant="body2" color="text.secondary">
-                  {formatClassTimeRange(item, appLocale)}
-                </Typography>
+              <Stack direction="row" spacing={{ xs: 1.5, sm: 2 }} flexWrap="wrap" alignItems="center">
+                <Stack direction="row" spacing={0.5} alignItems="center">
+                  <IconCalendarEvent size={14} />
+                  <Typography variant="body2" color="text.secondary">
+                    {formatClassDateShort(item.startsAt, appLocale)}
+                  </Typography>
+                </Stack>
+                <Stack direction="row" spacing={0.5} alignItems="center">
+                  <IconClock size={14} />
+                  <Typography variant="body2" color="text.secondary">
+                    {formatClassTimeRange(item, appLocale)}
+                  </Typography>
+                </Stack>
               </Stack>
             </Stack>
-
-            <Typography variant="body2" color="text.secondary" mt={1.25}>
-              {description}
-            </Typography>
 
             {status === "canceled" && item.cancellation ? (
               <Typography variant="body2" color="error.main" mt={1}>

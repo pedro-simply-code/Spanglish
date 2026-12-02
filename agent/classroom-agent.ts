@@ -27,6 +27,7 @@ import {
   stt,
   type JobContext,
 } from "@livekit/agents";
+import { TrackSource } from "@livekit/protocol";
 import {
   AudioStream,
   ParticipantKind,
@@ -206,19 +207,31 @@ export default defineAgent({
     const room = ctx.room;
     const roomName = room.name ?? "";
     const uploader = new TranscriptUploader(roomName);
-    /** One transcriber per microphone track, keyed by track sid. */
+    /** One transcriber per participant (mic only), keyed by track publication sid. */
     const active = new Map<string, () => Promise<void>>();
+    const identityTrackKey = new Map<string, string>();
 
     const start = (track: RemoteTrack, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
       if (track.kind !== TrackKind.KIND_AUDIO || participant.kind === ParticipantKind.AGENT) return;
+      const source = publication.source;
+      if (source !== undefined && source !== TrackSource.MICROPHONE) return;
+
       const key = publication.sid ?? `${participant.identity}-${track.sid}`;
       if (active.has(key)) return;
+
+      const previousKey = identityTrackKey.get(participant.identity);
+      if (previousKey && previousKey !== key) void stop(previousKey);
+
       log().info({ room: roomName, identity: participant.identity }, "transcribing participant");
+      identityTrackKey.set(participant.identity, key);
       active.set(key, transcribe(room, participant, track, uploader));
     };
     const stop = async (key: string) => {
       const end = active.get(key);
       active.delete(key);
+      for (const [identity, bound] of identityTrackKey) {
+        if (bound === key) identityTrackKey.delete(identity);
+      }
       await end?.();
     };
 

@@ -1,4 +1,5 @@
 import { env } from "@/env";
+import { isClassroomAgentConfigured } from "@/server/classes/livekit";
 import { isLiveKitEgressConfigured } from "@/server/classes/livekit-api";
 import { isBackblazeConfigured } from "@/server/storage/b2";
 
@@ -21,6 +22,8 @@ export function getRecordingClientConfig() {
     autoCloudUpload: isCloudRecordingEnabled(),
     /** LiveKit composite egress → B2 (host panel). Hides duplicate browser capture for moderators. */
     serverRecordingAvailable: isLiveKitEgressConfigured(),
+    /** Classroom agent + transcript API are configured (host can enable live transcript). */
+    transcriptionAvailable: isClassroomAgentConfigured(),
   };
 }
 

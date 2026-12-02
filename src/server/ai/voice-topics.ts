@@ -101,9 +101,46 @@ export function voiceEmoji(scenario: string) {
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || "";
 
 /** Luna's fixed lines (Spanish, no model call). */
-export const voiceOpening = (name: string, line: string) =>
-  `¡Hola${name ? `, ${name}` : ""}! Soy Luna. Vamos a practicar español hablando, con calma. ${line}`;
+export function voiceOpening(name: string, line: string, options?: { greetWithName?: boolean }) {
+  const greetWithName = options?.greetWithName ?? false;
+  return `¡Hola${greetWithName && name ? `, ${name}` : ""}! Soy Luna. Vamos a practicar español hablando, con calma. ${line}`;
+}
 export const customOpening = (topic: string) =>
   `Hoy vamos a conversar sobre «${topic}». Para empezar, ¿qué me puedes contar de este tema?`;
+
+/** First topic line when we already know the student's name from their profile. */
+export function voiceTopicOpening(preset: VoiceTopicKey | null, customTopic: string, studentName: string) {
+  if (!preset) return customOpening(customTopic);
+  if (preset === "intro" && studentName) {
+    return "Cuéntame, ¿de dónde eres?";
+  }
+  return VOICE_TOPIC_SETUP[preset].opening;
+}
+
+export function initialVoiceNotes(studentName: string, preset: VoiceTopicKey | null): string {
+  if (!studentName) return "";
+  const base = `El estudiante se llama ${studentName}.`;
+  return preset === "intro" ? `${base} No preguntes su nombre; solo falta saber de dónde es.` : base;
+}
+
+const INTRO_ABOUT = VOICE_TOPIC_SETUP.intro.about;
+
+/** Goals text for the model (intro + profile name: never ask their name again). */
+export function voiceGoalsLine(
+  goals: VoiceGoal[],
+  covered: string[],
+  topicAbout: string,
+  studentName: string,
+) {
+  return goals
+    .map((item) => {
+      let goal = item.goal;
+      if (topicAbout === INTRO_ABOUT && item.key === "name" && studentName) {
+        goal = "where they are from (you already know their name — do not ask their name)";
+      }
+      return `${item.key}: ${goal}${covered.includes(item.key) ? " [done]" : ""}`;
+    })
+    .join("; ");
+}
 export const voiceClosing = (name: string) =>
   `¡Muchas gracias${name ? `, ${name}` : ""}! Lo hiciste muy bien. Dame un momento para preparar tu informe.`;

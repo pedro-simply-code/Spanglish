@@ -174,15 +174,15 @@ export function ClassroomHostToolbar({
               showSuccess({ message: t("signals.micUnlocked") });
               return;
             }
-            void (async () => {
-              const result = await muteAllClassroomAudioAction(classId, meetingRoom);
+            onMuteAllApplied?.();
+            void muteAllClassroomAudioAction(classId, meetingRoom).then((result) => {
               if (result.ok) {
                 showSuccess({ message: result.message });
-                onMuteAllApplied?.();
               } else {
+                onReleaseAudienceMics?.();
                 showError({ message: result.message });
               }
-            })();
+            });
           }}
           sx={{ color: audienceMicLocked ? "primary.main" : "#fff" }}
         >
@@ -199,8 +199,8 @@ export function ClassroomHostToolbar({
           {vDivider}
           {cloudRecordingActive ? (
             <LabeledToolbarTool
-              label={t("toolbar.stopCloud")}
-              tooltip={t("toolbar.stopCloudTooltip")}
+              label={t("toolbar.stopRecorder")}
+              tooltip={t("toolbar.stopRecorderTooltip")}
             >
               <IconButton
                 size="small"
@@ -214,8 +214,8 @@ export function ClassroomHostToolbar({
             </LabeledToolbarTool>
           ) : (
             <LabeledToolbarTool
-              label={t("toolbar.cloudRec")}
-              tooltip={t("toolbar.cloudRecTooltip")}
+              label={t("toolbar.roomRecorder")}
+              tooltip={t("toolbar.roomRecorderTooltip")}
             >
               <IconButton
                 size="small"

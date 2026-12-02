@@ -11,6 +11,7 @@ import {
   listAiScenarios,
 } from "@/server/ai/conversations";
 import { getAiAllowance } from "@/server/ai/credits";
+import { isLunaVoiceLiveKitConfigured } from "@/server/ai/luna-livekit";
 
 /**
  * The two AI practices, each with its own page in the sidebar:
@@ -22,13 +23,17 @@ export async function AiSection({
   kind,
   conversationId,
 }: {
-  kind: "speak" | "chat";
+  kind: "speak" | "speak-livekit" | "chat";
   conversationId?: string;
 }) {
   const actor = await requireDashboard("student");
   const t = await getTranslations("student.ai.pages");
   const config = aiPracticeConfig();
-  const mode = kind === "speak" ? "voice" : "chat";
+  const voiceKind = kind === "speak" || kind === "speak-livekit";
+  const mode = voiceKind ? "voice" : "chat";
+  const liveKitReady = isLunaVoiceLiveKitConfigured();
+  const configured =
+    config.configured && (kind !== "speak-livekit" || liveKitReady);
   const [scenarios, list, selected, allowance] = await Promise.all([
     kind === "chat" ? listAiScenarios() : Promise.resolve([]),
     listAiConversations(actor.userId, mode),
@@ -38,11 +43,15 @@ export async function AiSection({
   const open = selected && selected.mode === mode && canOpenAiConversation(selected) ? selected : null;
   return (
     <Box>
-      <Breadcrumb title={t(`${kind}.title`)} subtitle={t(`${kind}.subtitle`)} />
+      <Breadcrumb
+        title={t(kind === "speak-livekit" ? "speakLivekit.title" : `${kind}.title`)}
+        subtitle={t(kind === "speak-livekit" ? "speakLivekit.subtitle" : `${kind}.subtitle`)}
+      />
       <HideBreadcrumb>
         <AiPractice
           kind={kind}
-          configured={config.configured}
+          configured={configured}
+          liveKitReady={liveKitReady}
           scenarios={scenarios}
           freeLeft={allowance.free[mode].left}
           perClass={allowance.perClass}

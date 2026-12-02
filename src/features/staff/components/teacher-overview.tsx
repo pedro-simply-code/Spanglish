@@ -65,6 +65,7 @@ export type TeacherOverviewHome = {
     recap: string | null;
     summary: string | null;
   } | null;
+  attendance: { classes: number; punctualityPct: number | null; noShows: number };
   practice: {
     id: string;
     studentName: string;
@@ -528,6 +529,11 @@ export function TeacherOverview({
                   ? td("nextLevel", { name: extras.nextLevel.name, details: nextLevelDetails })
                   : td("topLevel")}
               </Typography>
+              {home.attendance.punctualityPct !== null ? (
+                <Typography variant="body2" color={home.attendance.punctualityPct < 80 || home.attendance.noShows ? "warning.main" : "text.secondary"}>
+                  {td("punctuality", { percent: home.attendance.punctualityPct, count: home.attendance.noShows })}
+                </Typography>
+              ) : null}
               {extras.badges.length ? (
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                   {extras.badges.map((badge) => (

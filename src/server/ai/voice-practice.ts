@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { env } from "@/env";
-import { VOICE_SCENARIO_PREFIX, VOICE_TOPICS, type AiVoiceFeedback, type AiVoiceState } from "@/lib/ai-practice";
+import {
+  VOICE_SCENARIO_PREFIX,
+  VOICE_TOPICS,
+  type AiVoiceFeedback,
+  type AiVoiceState,
+  type VoiceTopicKey,
+} from "@/lib/ai-practice";
 import type { AuthSession } from "@/lib/auth-types";
 import { callClaude, isAnthropicConfigured, streamClaude, type ClaudeMessage } from "@/server/ai/anthropic";
 import { chargeConversation, refundConversation } from "@/server/ai/credits";
@@ -25,13 +31,15 @@ import {
 } from "@/server/ai/conversations";
 import { MAX_WORDS, parseFeedback } from "@/server/ai/voice-report";
 import {
-  customOpening,
   firstName,
+  initialVoiceNotes,
   isVoiceTopic,
   VOICE_TOPIC_SETUP,
   voiceClosing,
   voiceGoals,
+  voiceGoalsLine,
   voiceOpening,
+  voiceTopicOpening,
   type VoiceGoal,
 } from "@/server/ai/voice-topics";
 import { getUserProfile } from "@/server/auth/user-repository";
@@ -68,12 +76,24 @@ function voicePrompt(input: {
   goals: VoiceGoal[];
   state: AiVoiceState;
   lastTurn: boolean;
+  studentName?: string;
 }) {
-  const goals = input.goals
-    .map((item) => `${item.key}: ${item.goal}${input.state.covered.includes(item.key) ? " [done]" : ""}`)
-    .join("; ");
+  const goals = voiceGoalsLine(
+    input.goals,
+    input.state.covered,
+    input.about,
+    input.studentName ?? "",
+  );
+  const introKnownName =
+    input.about === "getting to know the student" && Boolean(input.studentName);
+  const nameLine = input.studentName
+    ? introKnownName
+      ? `The student's first name is ${input.studentName}. You already know their name — never ask "¿cómo te llamas?" or similar. Use their name sparingly for warmth (about every 2–3 turns), not in every sentence.`
+      : `The student's first name is ${input.studentName}. Use their name now and then (about every 2–3 turns) so it feels friendly and personal — not in every sentence.`
+    : "";
   return [
     `You are Luna, a warm Spanish conversation partner on a voice call with a native English speaker learning Spanish (${input.level} level). Topic: ${input.about}.`,
+    nameLine,
     `Speak only simple, natural Spanish for their level: 1-2 short sentences, no lists, no emojis or symbols (your words are read aloud).`,
     `Goals (key: goal): ${goals}.`,
     `What you know about the student: ${input.state.notes || "nothing yet"}.`,
@@ -88,7 +108,9 @@ function voicePrompt(input: {
     `DONE: keys of all goals covered so far, comma-separated`,
     `NOTES: what you know about the student, max 25 words`,
     `END: yes if you said goodbye, otherwise no`,
-  ].join("\n");
+  ]
+    .filter((line) => line.length > 0)
+    .join("\n");
 }
 
 const TRAILER = /\s*SCORE\s*:/i;
@@ -129,6 +151,11 @@ export async function startVoicePractice(
   const id = `aic-${randomUUID()}`;
   const billing = await chargeConversation(actor.userId, "voice", id);
   if (!billing) return { ok: false, error: "no_credits" };
+  const studentFirst = firstName(profile?.name ?? actor.name);
+  const voiceState: AiVoiceState = studentFirst
+    ? { covered: [], notes: initialVoiceNotes(studentFirst, preset) }
+    : EMPTY_STATE;
+  const openingLine = voiceTopicOpening(preset, custom, studentFirst);
   try {
     await db.insert(aiConversations).values({
       id,
@@ -141,14 +168,14 @@ export async function startVoicePractice(
       level: profile?.level ?? "beginner",
       title: (topic ? topic.title[input.locale] : custom).slice(0, 120),
       tokenLimit: env.AI_CONVERSATION_TOKEN_LIMIT,
-      voiceState: EMPTY_STATE,
+      voiceState,
       billing,
     });
     await db.insert(aiMessages).values({
       id: `aim-${randomUUID()}`,
       conversationId: id,
       role: "assistant",
-      content: voiceOpening(firstName(actor.name), preset ? VOICE_TOPIC_SETUP[preset].opening : customOpening(custom)),
+      content: voiceOpening(studentFirst, openingLine, { greetWithName: false }),
     });
   } catch (error) {
     await refundConversation(actor.userId, id, billing, "voice");
@@ -189,6 +216,7 @@ async function voiceTurnNow(
 
   const goals = voiceGoals(conversation.scenario);
   const state = conversation.voiceState ?? EMPTY_STATE;
+  const studentFirst = firstName((await getUserProfile(actor.userId))?.name ?? actor.name);
   const previous = await conversationMessages(conversation.id);
   const answers = previous.filter((message) => message.role === "user").length + 1;
 
@@ -204,16 +232,21 @@ async function voiceTurnNow(
   // Budget: this turn, plus (if it isn't the last) one more, plus the report.
   const remaining = conversation.tokenLimit - conversation.tokensUsed;
   const reportNeed = reportReserve(sumChars(previous) + text.length + 400);
-  const draftSystem = voicePrompt({ about: conversation.topic, level: conversation.level, goals, state, lastTurn: false });
+  const promptInput = {
+    about: conversation.topic,
+    level: conversation.level,
+    goals,
+    state,
+    studentName: studentFirst || undefined,
+  };
+  const draftSystem = voicePrompt({ ...promptInput, lastTurn: false });
   const turnCost = charsToTokens(draftSystem.length + sumChars(history)) + VOICE_REPLY_MAX_TOKENS;
   if (remaining - turnCost - reportNeed < 0) {
     return wrapUpVoice(actor, conversation, text, input.locale, onSpoken);
   }
   const lastTurn =
     answers >= VOICE_MAX_ANSWERS || remaining - 2 * turnCost - reportNeed < MIN_TOKENS_FOR_TURN;
-  const system = lastTurn
-    ? voicePrompt({ about: conversation.topic, level: conversation.level, goals, state, lastTurn })
-    : draftSystem;
+  const system = lastTurn ? voicePrompt({ ...promptInput, lastTurn }) : draftSystem;
 
   // Stream only the spoken part: hold back a few characters so the start of
   // "SCORE:" is never sent, and stop at the bookkeeping lines.
@@ -345,8 +378,10 @@ async function writeVoiceReport(
   locale: "en" | "es",
 ): Promise<AiResult<AiVoiceFeedback>> {
   const reportLanguage = locale === "es" ? "Spanish" : "English";
+  const profile = await getUserProfile(userId);
+  const studentFirst = firstName(profile?.name ?? "");
   const system = [
-    `You are Luna, a Spanish teacher. Evaluate the student's spoken Spanish in this conversation (topic: ${conversation.topic}; they are a ${conversation.level} learner and a native English speaker).`,
+    `You are Luna, a Spanish teacher. Evaluate the student's spoken Spanish in this conversation (topic: ${conversation.topic}; they are a ${conversation.level} learner and a native English speaker${studentFirst ? `; their name is ${studentFirst}` : ""}).`,
     `Reply with ONLY a compact JSON object, no code fences: {"score": 0-100, "summary": "...", "strengths": ["..."], "improve": ["..."], "corrections": [{"original": "...", "better": "..."}], "words": [{"term": "...", "translation": "..."}]}.`,
     `Write summary (max 40 words), strengths and improve (at most 3 items each, max 12 words per item) in ${reportLanguage}: short and encouraging.`,
     `corrections: up to 4 sentences the student actually said that had mistakes, with a natural Spanish version.`,

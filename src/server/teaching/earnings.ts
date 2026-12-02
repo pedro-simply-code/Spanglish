@@ -121,6 +121,20 @@ export async function savePayoutSettings(actor: AuthSession, input: PayoutSettin
  * Records earnings for delivered classes that do not have one yet. Cheap and
  * idempotent (unique per class); called before any earnings screen loads.
  */
+let lastAccrual = 0;
+
+/**
+ * For pages that only read earnings: the scheduler (/api/cron/notifications)
+ * accrues every few minutes, so a page tops it up at most every 5 minutes per
+ * server instance instead of writing on every visit. Money operations (payout
+ * batches, requests) still call accrueEarnings() directly.
+ */
+export async function accrueEarningsIfStale(maxAgeMs = 5 * 60_000) {
+  if (Date.now() - lastAccrual < maxAgeMs) return;
+  lastAccrual = Date.now();
+  await accrueEarnings();
+}
+
 export async function accrueEarnings() {
   await requestTime(); // reads the clock
   const pending = await db
@@ -210,7 +224,7 @@ export type EarningEntry = {
 };
 
 export async function listEarningsForTeacher(teacherId: string, limit = 200): Promise<EarningEntry[]> {
-  await accrueEarnings();
+  await accrueEarningsIfStale();
   const rows = await db
     .select({
       earning: teacherEarnings,
@@ -706,7 +720,7 @@ export async function markPayoutBatchPaid(actor: AuthSession, id: string, refere
 
 export async function getFinanceSummary() {
   await requestTime(); // reads the clock
-  await accrueEarnings();
+  await accrueEarningsIfStale();
   const [orderTotals, creditTotals, earningTotals, thisMonth] = await Promise.all([
     db.execute(sql`SELECT coalesce(sum(total_cents),0)::bigint AS revenue, coalesce(sum(credits),0)::bigint AS credits, count(*)::int AS orders FROM orders WHERE status = 'paid'`),
     db.execute(sql`SELECT coalesce(sum(balance),0)::bigint AS outstanding FROM credit_accounts`),

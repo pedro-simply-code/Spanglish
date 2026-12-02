@@ -24,7 +24,11 @@
       "breadcrumb": {
         "title": "Correo de la academia",
         "subtitleUnread": "{count} sin leer en tu bandeja de entrada: los mensajes también se envían al correo real del destinatario cuando la entrega está configurada.",
-        "subtitleDefault": "Envía y lee mensajes solo dentro de Spanglish: la bandeja de cada cuenta en la app, no el Gmail externo."
+        "subtitleDefault": "Envía y lee mensajes solo dentro de Spanglish: la bandeja de cada cuenta en la app, no el Gmail externo.",
+        "subtitleClassThread": "Solo mensajes vinculados a esta clase."
+      },
+      "classThread": {
+        "clear": "Ver todos los mensajes"
       },
       "roles": {
         "student": "Estudiante",
@@ -43,8 +47,18 @@
         "inbox": "Bandeja de entrada",
         "sent": "Enviados",
         "trash": "Papelera",
+        "draft": "Borradores",
         "starred": "Destacados",
         "important": "Importantes"
+      },
+      "drafts": {
+        "empty": "No hay borradores guardados.",
+        "untitled": "(Sin asunto)",
+        "save": "Guardar borrador",
+        "saved": "Borrador guardado.",
+        "saveFailed": "No se pudo guardar el borrador.",
+        "delete": "Eliminar borrador",
+        "deleteAria": "Eliminar este borrador"
       },
       "search": {
         "openFilters": "Abrir filtros de correo",
@@ -56,13 +70,36 @@
         "title": "Redactar correo",
         "notice": "Se entrega solo en la bandeja de Spanglish del destinatario (Correo en la app), no en Gmail ni en otro correo externo.",
         "to": "Para (correo de la academia)",
-        "toPlaceholder": "Busca un nombre o correo en la academia",
+        "toMany": "Para (uno o más correos de la academia)",
+        "toPlaceholder": "Busca nombre o correo y pulsa Enter",
+        "classTeachers": "Maestros con los que has tenido clase — clic para añadir",
+        "classStudents": "Estudiantes a los que has enseñado — clic para añadir",
+        "classContacts": "Personas con las que has tenido clase — clic para añadir",
         "recipientUnknown": "Ninguna cuenta de la academia coincide con este correo.",
         "recipientBounced": "Cuenta encontrada (el correo externo rebotó; la bandeja de Spanglish sigue funcionando en la app).",
         "recipientHint": "Escribe un nombre o correo para buscar todos los roles de la academia.",
+        "recipientHintMany": "Añade destinatarios con los chips, la búsqueda o la lista. Cada persona recibe su propia copia en Correo de Spanglish.",
+        "recipientCount": "{count, plural, one {# destinatario} other {# destinatarios}}",
         "subject": "Asunto",
         "message": "Mensaje",
         "messagePlaceholder": "Escribe un mensaje",
+        "editorBold": "Negrita",
+        "editorItalic": "Cursiva",
+        "editorUnderline": "Subrayado",
+        "editorH1": "Título 1",
+        "editorH2": "Título 2",
+        "editorH3": "Título 3",
+        "editorBullets": "Lista con viñetas",
+        "editorNumbers": "Lista numerada",
+        "editorLink": "Insertar enlace",
+        "editorLinkPrompt": "URL del enlace",
+        "attachFiles": "Adjuntar archivos",
+        "attachmentsUploading": "Subiendo…",
+        "attachmentsHelp": "PDF, Word, Excel, PowerPoint, imágenes, texto o ZIP — hasta 10 MB cada uno, máximo 5 archivos.",
+        "attachmentsMissing": "Elige un archivo primero.",
+        "attachmentsTooLarge": "El archivo es demasiado grande (máx. 10 MB).",
+        "attachmentsUnsupported": "Ese tipo de archivo no está permitido.",
+        "attachmentsMax": "Puedes adjuntar hasta 5 archivos por mensaje.",
         "subjectFor": "Spanglish — mensaje para {name}",
         "greeting": "Hola {name},\n\n\n",
         "replySubject": "Re: {subject}",
@@ -70,7 +107,19 @@
       },
       "list": {
         "empty": "Aún no hay mensajes en esta carpeta.",
-        "selectEmail": "Seleccionar correo de {from}"
+        "selectEmail": "Seleccionar correo de {from}",
+        "threadCount": "{count} en el hilo"
+      },
+      "bulk": {
+        "title": "{count} seleccionados",
+        "hint": "Aplica una acción a todas las conversaciones marcadas.",
+        "inboxOnlyHint": "Eliminar aplica a todos los seleccionados. Destacar e importante solo a los de la bandeja de entrada.",
+        "clearSelection": "Quitar selección",
+        "deleteAll": "Eliminar {count}",
+        "starAll": "Destacar todos",
+        "unstarAll": "Quitar destacados",
+        "markImportant": "Marcar todos importantes",
+        "markNotImportant": "Quitar importantes"
       },
       "content": {
         "emptyTitle": "Selecciona un correo",
@@ -88,7 +137,11 @@
         "attachments": "Adjuntos ({count})",
         "reply": "Responder",
         "forward": "Reenviar",
-        "replyPlaceholder": "Escribe aquí..."
+        "downloadAttachment": "Abrir en nueva pestaña",
+        "replyPlaceholder": "Escribe aquí...",
+        "threadTitle": "Conversación",
+        "threadCount": "{count} mensajes",
+        "youSent": "Tú"
       },
       "prefix": {
         "to": "Para: {name}",
@@ -99,16 +152,29 @@
         "subjectRequired": "El asunto es obligatorio.",
         "bodyRequired": "El cuerpo del mensaje es obligatorio.",
         "recipientNotFound": "No hay ninguna cuenta de la academia con ese correo.",
-        "selfMessage": "No puedes enviarte un mensaje a ti mismo."
+        "selfMessage": "No puedes enviarte un mensaje a ti mismo.",
+        "invalidAttachment": "No se pudieron verificar uno o más adjuntos.",
+        "threadNotFound": "No se encontró esa conversación."
       },
       "success": {
-        "delivered": "Mensaje entregado en su bandeja de Spanglish (Correo en la app)."
+        "delivered": "Mensaje enviado.",
+        "deliveredMany": "Mensaje enviado a {count} personas."
       }
     },
     "chat": {
+      "demoNotice": "Messenger de demostración — los mensajes no se guardan. Usa Correo en el menú para el correo real de la academia.",
+      "liveNotice": "Los mensajes se guardan en tu bandeja de la academia. Aquí aparecen las personas con las que compartes clase; también puedes recibir correo o push si está configurado.",
+      "emptyContacts": "Aún no hay contactos — reserva o asiste a una clase para escribir a tu maestro o compañeros.",
+      "defaultSubject": "Mensaje de chat",
       "breadcrumb": {
-        "title": "App de chat",
-        "subtitle": "Mensajería"
+        "title": "Chat de la academia",
+        "subtitle": "Mensajería",
+        "subtitleLive": "Mensajes rápidos con maestros y compañeros de tus clases en vivo."
+      },
+      "errors": {
+        "emptyMessage": "Escribe un mensaje primero.",
+        "notAllowed": "Solo puedes chatear con personas de tus clases.",
+        "sendFailed": "No se pudo enviar el mensaje."
       },
       "status": {
         "online": "en línea",

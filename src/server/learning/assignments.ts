@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { getFormQuestions } from "@/features/materials";
 import type { AuthSession } from "@/lib/auth-types";
+import { hasRole } from "@/lib/auth-roles";
 import type {
   AssignmentDetail,
   AssignmentSummary,
@@ -19,11 +21,43 @@ import {
   type SubmissionAnswer,
 } from "@/server/db/schema";
 import { classRelation, isStaffActor } from "@/server/learning/access";
+import { getMaterialForViewer, getMaterialQuestions, listMaterialsForStudent } from "@/server/materials/library";
 
 /*
- * Practice forms assigned from a class. Multiple-choice answers are graded
- * on submit; the other question types wait for the teacher.
+ * Practice forms from a class or the materials library. Multiple-choice answers
+ * are graded on submit; the other question types wait for the teacher.
  */
+
+const LIBRARY_ASSIGNMENT_PREFIX = "asg-lib-";
+
+export function libraryAssignmentId(materialId: string) {
+  return `${LIBRARY_ASSIGNMENT_PREFIX}${materialId}`;
+}
+
+/** Stored payload questions, with demo fixtures as fallback for seeded forms. */
+async function resolveMaterialQuestions(materialId: string): Promise<LearningQuestion[]> {
+  const stored = await getMaterialQuestions(materialId);
+  if (stored.length) return stored;
+  const demo = getFormQuestions(materialId);
+  return demo.length ? questionsFromPayload({ questions: demo }) : [];
+}
+
+async function studentCanSubmitAssignment(actor: AuthSession, row: AssignmentRow) {
+  if (row.sessionId) {
+    const relation = await classRelation(actor, row.sessionId);
+    return Boolean(relation?.isParticipant);
+  }
+  if (!hasRole(actor.roles, "student")) return false;
+  return (await getMaterialForViewer(actor, row.materialId)) !== null;
+}
+
+async function teacherCanManageAssignment(actor: AuthSession, row: AssignmentRow) {
+  if (row.sessionId) {
+    const relation = await classRelation(actor, row.sessionId);
+    return Boolean(relation?.canEdit);
+  }
+  return isStaffActor(actor) || row.teacherId === actor.userId;
+}
 
 const QUESTION_TYPES: QuestionType[] = ["multiple-choice", "short-answer", "speaking", "listening"];
 
@@ -99,17 +133,23 @@ async function summarize(
   viewerStudentId: string | null,
 ): Promise<AssignmentSummary[]> {
   if (!rows.length) return [];
-  const sessionIds = [...new Set(rows.map((row) => row.sessionId))];
+  const sessionIds = [
+    ...new Set(rows.map((row) => row.sessionId).filter((id): id is string => Boolean(id))),
+  ];
   const ids = rows.map((row) => row.id);
   const [sessions, participants, submissions, teacherNames] = await Promise.all([
-    db
-      .select({ id: classSessions.id, topic: classSessions.topic, startsAt: classSessions.startsAt })
-      .from(classSessions)
-      .where(inArray(classSessions.id, sessionIds)),
-    db
-      .select({ sessionId: classParticipants.sessionId, userId: classParticipants.userId })
-      .from(classParticipants)
-      .where(inArray(classParticipants.sessionId, sessionIds)),
+    sessionIds.length
+      ? db
+          .select({ id: classSessions.id, topic: classSessions.topic, startsAt: classSessions.startsAt })
+          .from(classSessions)
+          .where(inArray(classSessions.id, sessionIds))
+      : Promise.resolve([]),
+    sessionIds.length
+      ? db
+          .select({ sessionId: classParticipants.sessionId, userId: classParticipants.userId })
+          .from(classParticipants)
+          .where(inArray(classParticipants.sessionId, sessionIds))
+      : Promise.resolve([]),
     db.select().from(assignmentSubmissions).where(inArray(assignmentSubmissions.assignmentId, ids)),
     namesFor(rows.map((row) => row.teacherId)),
   ]);
@@ -117,13 +157,13 @@ async function summarize(
   const studentNames = viewerStudentId ? await namesFor([viewerStudentId]) : new Map<string, string>();
 
   return rows.map((row) => {
-    const session = sessionById.get(row.sessionId);
+    const session = row.sessionId ? sessionById.get(row.sessionId) : undefined;
     const own = submissions.filter((item) => item.assignmentId === row.id);
     const mine = viewerStudentId ? own.find((item) => item.studentId === viewerStudentId) : undefined;
     return {
       id: row.id,
       sessionId: row.sessionId,
-      classTopic: session?.topic ?? "",
+      classTopic: session?.topic ?? (row.sessionId ? "" : row.title),
       classStartsAt: session?.startsAt.toISOString() ?? row.createdAt.toISOString(),
       materialId: row.materialId,
       title: row.title,
@@ -133,7 +173,9 @@ async function summarize(
       dueAt: row.dueAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       teacherName: teacherNames.get(row.teacherId) ?? "",
-      totalStudents: participants.filter((item) => item.sessionId === row.sessionId).length,
+      totalStudents: row.sessionId
+        ? participants.filter((item) => item.sessionId === row.sessionId).length
+        : 0,
       submittedCount: own.length,
       gradedCount: own.filter((item) => item.status === "graded").length,
       mySubmission: mine ? toSubmission(mine, studentNames.get(mine.studentId) ?? "") : null,
@@ -183,8 +225,7 @@ export async function createAssignment(
 export async function deleteAssignment(actor: AuthSession, assignmentId: string): Promise<LearningResult> {
   const [row] = await db.select().from(assignments).where(eq(assignments.id, assignmentId)).limit(1);
   if (!row) return { ok: false, error: "not_found" };
-  const relation = await classRelation(actor, row.sessionId);
-  if (!relation?.canEdit) return { ok: false, error: "forbidden" };
+  if (!(await teacherCanManageAssignment(actor, row))) return { ok: false, error: "forbidden" };
   await db.delete(assignments).where(eq(assignments.id, assignmentId));
   return { ok: true };
 }
@@ -207,8 +248,7 @@ export async function getAssignmentForTeacher(
 ): Promise<AssignmentDetail | null> {
   const [row] = await db.select().from(assignments).where(eq(assignments.id, assignmentId)).limit(1);
   if (!row) return null;
-  const relation = await classRelation(actor, row.sessionId);
-  if (!relation?.canEdit) return null;
+  if (!(await teacherCanManageAssignment(actor, row))) return null;
   const [summary] = await summarize([row], null);
   const subs = await db
     .select()
@@ -236,8 +276,7 @@ export async function gradeSubmission(
   if (!sub) return { ok: false, error: "not_found" };
   const [row] = await db.select().from(assignments).where(eq(assignments.id, sub.assignmentId)).limit(1);
   if (!row) return { ok: false, error: "not_found" };
-  const relation = await classRelation(actor, row.sessionId);
-  if (!relation?.canEdit) return { ok: false, error: "forbidden" };
+  if (!(await teacherCanManageAssignment(actor, row))) return { ok: false, error: "forbidden" };
 
   const answers: SubmissionAnswer[] = row.questions.map((q) => {
     const previous = sub.answers.find((a) => a.questionId === q.id);
@@ -245,7 +284,7 @@ export async function gradeSubmission(
     const points = autoGraded(q)
       ? (previous?.points ?? 0)
       : Math.max(0, Math.min(q.points, Math.round(Number(given ?? previous?.points ?? 0))));
-    return { questionId: q.id, answer: previous?.answer ?? "", points };
+    return { questionId: q.id, answer: previous?.answer ?? "", audioKey: previous?.audioKey, points };
   });
   const score = answers.reduce((sum, a) => sum + (a.points ?? 0), 0);
   await db
@@ -271,16 +310,83 @@ async function studentSessionIds(studentId: string) {
   return rows.map((row) => row.id);
 }
 
-/** Every assignment from the student's classes, newest first, with their submission. */
+/** Class assignments plus library self-practice the student can access. */
 export async function listAssignmentsForStudent(studentId: string) {
   const sessionIds = await studentSessionIds(studentId);
-  if (!sessionIds.length) return [];
-  const rows = await db
-    .select()
-    .from(assignments)
-    .where(inArray(assignments.sessionId, sessionIds))
-    .orderBy(desc(assignments.createdAt));
+  const [classRows, libraryRows, visibleMaterials] = await Promise.all([
+    sessionIds.length
+      ? db
+          .select()
+          .from(assignments)
+          .where(inArray(assignments.sessionId, sessionIds))
+      : Promise.resolve([]),
+    db.select().from(assignments).where(isNull(assignments.sessionId)),
+    listMaterialsForStudent(studentId),
+  ]);
+  const visibleIds = new Set(visibleMaterials.filter((m) => m.kind === "form").map((m) => m.id));
+  const library = libraryRows.filter((row) => visibleIds.has(row.materialId));
+  const rows = [...classRows, ...library].sort(
+    (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+  );
   return summarize(rows, studentId);
+}
+
+/** Class assignment row for a material the student can access (newest first). */
+export async function findStudentAssignmentIdForMaterial(studentId: string, materialId: string) {
+  const [row] = await db
+    .select({ id: assignments.id })
+    .from(assignments)
+    .innerJoin(classParticipants, eq(classParticipants.sessionId, assignments.sessionId))
+    .where(and(eq(assignments.materialId, materialId), eq(classParticipants.userId, studentId)))
+    .orderBy(desc(assignments.createdAt))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+/** One shared library assignment per form material (no class session). */
+export async function ensureLibraryMaterialAssignment(actor: AuthSession, materialId: string) {
+  const material = await getMaterialForViewer(actor, materialId);
+  if (!material || material.kind !== "form") return null;
+
+  const id = libraryAssignmentId(materialId);
+  const [existing] = await db.select({ id: assignments.id }).from(assignments).where(eq(assignments.id, id)).limit(1);
+  if (existing) return id;
+
+  const [row] = await db.select().from(materials).where(eq(materials.id, materialId)).limit(1);
+  if (!row) return null;
+  const questions = await resolveMaterialQuestions(materialId);
+  if (!questions.length) return null;
+
+  await db.insert(assignments).values({
+    id,
+    sessionId: null,
+    materialId: row.id,
+    teacherId: row.authorUserId,
+    title: row.title,
+    instructions: String(row.description ?? "").trim().slice(0, 2000),
+    questions,
+    dueAt: null,
+  });
+  return id;
+}
+
+/** Practice page route id may be an assignment id or a material id. */
+export async function resolveStudentPracticeAssignment(
+  actor: AuthSession,
+  routeId: string,
+): Promise<AssignmentDetail | null> {
+  const direct = await getAssignmentForStudent(actor, routeId);
+  if (direct) return direct;
+
+  if (!routeId.startsWith("asg-")) {
+    const libraryId = await ensureLibraryMaterialAssignment(actor, routeId);
+    if (libraryId) return getAssignmentForStudent(actor, libraryId);
+  }
+
+  const linked = await findStudentAssignmentIdForMaterial(actor.userId, routeId);
+  if (linked) return getAssignmentForStudent(actor, linked);
+
+  return null;
 }
 
 /** The form to answer (correct answers hidden until it is graded). */
@@ -290,8 +396,7 @@ export async function getAssignmentForStudent(
 ): Promise<AssignmentDetail | null> {
   const [row] = await db.select().from(assignments).where(eq(assignments.id, assignmentId)).limit(1);
   if (!row) return null;
-  const relation = await classRelation(actor, row.sessionId);
-  if (!relation?.isParticipant) return null;
+  if (!(await studentCanSubmitAssignment(actor, row))) return null;
   const [summary] = await summarize([row], actor.userId);
   const graded = summary!.mySubmission?.status === "graded";
   return {
@@ -303,12 +408,11 @@ export async function getAssignmentForStudent(
 
 export async function submitAssignment(
   actor: AuthSession,
-  input: { assignmentId: string; answers: Record<string, string> },
+  input: { assignmentId: string; answers: Record<string, string>; audioAnswers?: Record<string, string> },
 ): Promise<LearningResult<{ score: number | null; maxScore: number; graded: boolean }>> {
   const [row] = await db.select().from(assignments).where(eq(assignments.id, input.assignmentId)).limit(1);
   if (!row) return { ok: false, error: "not_found" };
-  const relation = await classRelation(actor, row.sessionId);
-  if (!relation?.isParticipant) return { ok: false, error: "forbidden" };
+  if (!(await studentCanSubmitAssignment(actor, row))) return { ok: false, error: "forbidden" };
 
   const [existing] = await db
     .select()
@@ -324,10 +428,20 @@ export async function submitAssignment(
 
   const answers: SubmissionAnswer[] = row.questions.map((q) => {
     const answer = String(input.answers[q.id] ?? "").trim().slice(0, 4000);
+    const audioKeyRaw = String(input.audioAnswers?.[q.id] ?? "").trim();
+    const audioKey = audioKeyRaw && /^assignment-audio\//.test(audioKeyRaw) ? audioKeyRaw : undefined;
     const points = autoGraded(q) ? (Number(answer) === q.correctOption ? q.points : 0) : null;
-    return { questionId: q.id, answer, points };
+    return { questionId: q.id, answer, audioKey, points };
   });
-  if (answers.some((a) => !a.answer)) return { ok: false, error: "invalid" };
+  if (
+    answers.some((a, index) => {
+      const q = row.questions[index]!;
+      if (q.type === "speaking") return !a.audioKey && !a.answer;
+      return !a.answer;
+    })
+  ) {
+    return { ok: false, error: "invalid" };
+  }
 
   const allAuto = row.questions.every(autoGraded);
   const maxScore = maxScoreOf(row.questions);

@@ -11,10 +11,10 @@ type ChatSidebarProps = {
   isMobileSidebarOpen: boolean;
   onSidebarClose: () => void;
   chats: Chat[];
-  activeChatId: number;
+  activeChatId: string;
   search: string;
   onSearchChange: (value: string) => void;
-  onSelectChat: (chatId: number) => void;
+  onSelectChat: (chatId: string) => void;
 };
 
 export function ChatSidebar({

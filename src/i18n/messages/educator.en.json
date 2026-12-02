@@ -264,7 +264,8 @@
         "topLevel": "You are at the top level.",
         "latestRatings": "Latest ratings",
         "newMaterialSubtitle": "Add a resource to the library, then choose who receives it.",
-        "noEarningsYet": "Your earnings show up here after your first class."
+        "noEarningsYet": "Your earnings show up here after your first class.",
+        "punctuality": "On time (30 days): {percent}% · {count, plural, =0 {no missed classes} one {# missed class} other {# missed classes}}"
       },
       "earnings": {
         "subtitle": "What you earned per delivered class and what was already paid.",
@@ -472,7 +473,9 @@
           "noAvailability": "{count, plural, one {# teacher without availability} other {# teachers without availability}}",
           "noAvailabilityDetail": "Students can't book them",
           "quietStudents": "{count, plural, one {# student with credits not booking} other {# students with credits not booking}}",
-          "quietStudentsDetail": "No class in over 14 days"
+          "quietStudentsDetail": "No class in over 14 days",
+          "teacherNoShow": "{teacher} did not show up for “{topic}”",
+          "teacherNoShowDetail": "Class on {date} · nobody opened the room: check the refund"
         },
         "severity": {
           "high": "Urgent",
@@ -492,7 +495,9 @@
           "noUpcoming": "No upcoming classes",
           "toGrade": "{count} to grade",
           "lowRating": "Low rating",
-          "ok": "All good"
+          "ok": "All good",
+          "noShow": "No-show",
+          "late": "Often late"
         },
         "studentsTitle": "Students",
         "studentsSubtitle": "{total, plural, one {# student} other {# students}} in the academy",
@@ -507,7 +512,9 @@
           "idleWithCredits": "Credits but not booking",
           "idleWithCreditsHint": "No class in over 14 days",
           "trialsNoPurchase": "Trial, no purchase",
-          "trialsNoPurchaseHint": "Took the trial class and didn't buy"
+          "trialsNoPurchaseHint": "Took the trial class and didn't buy",
+          "noShows30": "Student no-shows",
+          "noShows30Hint": "Classes missed in the last 30 days"
         },
         "moneyTitle": "Billing and payouts",
         "moneySubtitle": "This month, in USD",
@@ -520,7 +527,8 @@
           "unbatchedTeachers": "{count, plural, one {# teacher} other {# teachers}}"
         },
         "billing": "Billing",
-        "preparePayouts": "Prepare payouts"
+        "preparePayouts": "Prepare payouts",
+        "punctuality": "{percent}% on time"
       },
       "staff": {
         "title": "Staff",

@@ -84,7 +84,9 @@
       "studentHome": "Home",
       "studentClasses": "My classes",
       "studentSpeak": "Talk with Luna",
+      "studentSpeakLivekit": "Talk with Luna (LiveKit)",
       "studentChat": "Chat with Luna",
+      "academyChat": "Chat",
       "studentStudy": "Study",
       "studentProgress": "My progress",
       "studentCredits": "My credits",
@@ -144,6 +146,8 @@
       "placeholder": "Search here",
       "close": "Close search",
       "quickLinks": "Quick Page Links",
+      "globalResults": "People & classes",
+      "searching": "Searching…",
       "noResults": "No results found"
     },
     "sidebar": {
@@ -159,7 +163,8 @@
       "openEmail": "Open Email",
       "apps": {
         "calendar": "Calendar",
-        "email": "Email"
+        "email": "Email",
+        "chat": "Chat"
       }
     },
     "footer": {
@@ -205,18 +210,43 @@
         "signOut": "Sign out"
       },
       "notifications": {
-        "daily": {
-          "title": "Daily reminders",
-          "description": "Get a nudge to practice every day."
+        "sections": {
+          "transactional": "Email from Spanglish",
+          "academyMail": "Academy messages"
         },
-        "weekly": {
-          "title": "Weekly summary",
-          "description": "Receive a recap of your progress each week."
+        "classes": {
+          "title": "Class notices",
+          "description": "Bookings, cancellations, schedule changes, and sign-in codes. Sent to your email when the academy has mail configured."
         },
-        "achievements": {
-          "title": "Achievement alerts",
-          "description": "Know as soon as you unlock a new badge."
-        }
+        "reminders": {
+          "title": "Class reminders",
+          "description": "24 hours and 1 hour before each class, and “how was it?” afterwards."
+        },
+        "nudges": {
+          "title": "Motivation and credits",
+          "description": "A heads-up when you are running out of classes and a reminder if you have been away for a while."
+        },
+        "academyMailInApp": {
+          "title": "Email in the app",
+          "description": "Messages from teachers and classmates in Apps → Email. Always on."
+        },
+        "academyMailExternal": {
+          "title": "Copy to personal email",
+          "description": "Also send peer messages to your Gmail or other inbox. Class notices and reminders are not affected.",
+          "notConfigured": "The academy has not set up outgoing email yet, so copies to your personal address are unavailable."
+        },
+        "device": {
+          "title": "Notifications on this device",
+          "description": "Get notices on your phone or computer even when Spanglish is closed.",
+          "turnOn": "Turn on",
+          "turnOff": "Turn off",
+          "notConfigured": "The academy has not turned on push notifications yet. Meanwhile you get notices by e-mail and in your Spanglish inbox.",
+          "needsInstall": "On iPhone and iPad: open Safari's Share menu, choose “Add to Home Screen”, open Spanglish from there and come back here to turn them on.",
+          "unsupported": "This browser does not support push notifications. Try Chrome, Edge, Firefox or Safari."
+        },
+        "deviceOn": "Done: this device will get your notices.",
+        "deviceDenied": "The browser blocked notifications. Allow them in the site settings and try again.",
+        "deviceFailed": "Could not turn them on. Please try again."
       },
       "preferences": {
         "levelLabel": "Spanish level",
@@ -289,7 +319,8 @@
       "payoutsPrepare": "Prepare payouts",
       "payoutsApprove": "Approve payouts",
       "rolesManage": "Manage roles",
-      "platformManage": "Manage platform"
+      "platformManage": "Manage platform",
+      "aiPractice": "Practice with Luna (AI)"
     },
     "demo": {
       "noteStudent": "Student dashboard: classes, materials, and progress.",

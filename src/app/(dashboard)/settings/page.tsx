@@ -5,6 +5,9 @@ import { AppCardSkeleton } from "@/components/ui/app-card-skeleton";
 import { SettingsOverview } from "@/features/settings";
 import { getActor } from "@/server/auth/session";
 import { getUserProfile, userHasPassword } from "@/server/auth/user-repository";
+import { getUserPreferences } from "@/server/notifications/preferences";
+import { isEmailDeliveryConfigured } from "@/server/email/config";
+import { env } from "@/env";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("shell");
@@ -29,16 +32,24 @@ export default function SettingsPage({ searchParams }: SettingsPageProps) {
 async function SettingsContent({ searchParams }: SettingsPageProps) {
   const [actor, query] = await Promise.all([getActor(), searchParams]);
 
-  const [hasPassword, profile] = await Promise.all([
+  const [hasPassword, profile, preferences] = await Promise.all([
     userHasPassword(actor.userId),
     getUserProfile(actor.userId),
+    getUserPreferences(actor.userId),
   ]);
 
   return (
     <SettingsOverview
       actor={actor}
       hasPassword={hasPassword}
-      initialTab={query.tab === "security" ? "security" : undefined}
+      initialTab={query.tab === "security" || query.tab === "notifications" ? query.tab : undefined}
+      notificationPreferences={{
+        notifyReminders: preferences.notifyReminders,
+        notifyNudges: preferences.notifyNudges,
+        academyMailExternalCopy: preferences.academyMailExternalCopy,
+      }}
+      emailDeliveryConfigured={isEmailDeliveryConfigured()}
+      pushPublicKey={env.VAPID_PUBLIC_KEY ?? null}
       profile={{
         name: profile?.name ?? actor.name,
         email: actor.email,

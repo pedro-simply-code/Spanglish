@@ -770,18 +770,19 @@ export type AssignmentQuestion = {
 export type SubmissionAnswer = {
   questionId: string;
   answer: string;
+  /** Speaking answers: `assignment-audio/<uuid>.webm` */
+  audioKey?: string;
   /** Points given (auto for multiple choice, teacher for the rest). */
   points?: number | null;
 };
 
-/** A practice form (material of kind `form`) assigned to a class's students. */
+/** A practice form (material of kind `form`) for a class or standalone library practice. */
 export const assignments = pgTable(
   "assignments",
   {
     id: text("id").primaryKey(),
-    sessionId: text("session_id")
-      .notNull()
-      .references(() => classSessions.id, { onDelete: "cascade" }),
+    /** Null when students open a published library form on their own. */
+    sessionId: text("session_id").references(() => classSessions.id, { onDelete: "cascade" }),
     materialId: text("material_id")
       .notNull()
       .references(() => materials.id, { onDelete: "cascade" }),
@@ -1012,6 +1013,13 @@ export type TeacherApplicationCredential = {
   url?: string | null;
 };
 
+export type AcademyMessageAttachmentMeta = {
+  key: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+};
+
 /** In-platform academy mail (inbox in /apps/email + optional SMTP copy). */
 export const academyMessages = pgTable(
   "academy_messages",
@@ -1025,18 +1033,48 @@ export const academyMessages = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     subject: text("subject").notNull(),
     body: text("body").notNull(),
+    attachments: jsonb("attachments")
+      .$type<AcademyMessageAttachmentMeta[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     readAt: timestamp("read_at", { withTimezone: true }),
     starredByRecipient: boolean("starred_by_recipient").notNull().default(false),
     importantByRecipient: boolean("important_by_recipient").notNull().default(false),
     senderTrashedAt: timestamp("sender_trashed_at", { withTimezone: true }),
     recipientTrashedAt: timestamp("recipient_trashed_at", { withTimezone: true }),
     externalDelivered: boolean("external_delivered").notNull().default(false),
+    /** When set, the message belongs to a class thread (student ↔ teacher for that session). */
+    sessionId: text("session_id").references(() => classSessions.id, { onDelete: "set null" }),
+    /** Groups replies into one conversation (root message id or shared ancestor). */
+    threadId: text("thread_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("academy_messages_recipient_idx").on(table.recipientUserId, table.createdAt),
     index("academy_messages_sender_idx").on(table.senderUserId, table.createdAt),
+    index("academy_messages_session_idx").on(table.sessionId, table.createdAt),
+    index("academy_messages_thread_idx").on(table.threadId, table.createdAt),
   ],
+);
+
+export const messageDrafts = pgTable(
+  "message_drafts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toEmails: jsonb("to_emails").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    subject: text("subject").notNull().default(""),
+    body: text("body").notNull().default(""),
+    attachments: jsonb("attachments")
+      .$type<AcademyMessageAttachmentMeta[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    sessionId: text("session_id").references(() => classSessions.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("message_drafts_user_idx").on(table.userId, table.updatedAt)],
 );
 
 export type ManagerInvitationStatus = "pending" | "accepted" | "revoked" | "expired";
@@ -1292,3 +1330,62 @@ export const calendarFeeds = pgTable("calendar_feeds", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
 });
+
+/**
+ * Per-user notification choices and weekly goal. One row per user, created on
+ * first save; no row means the defaults below.
+ */
+export const userPreferences = pgTable("user_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** 24 h / 1 h class reminders and "how was it" after class. */
+  notifyReminders: boolean("notify_reminders").notNull().default(true),
+  /** Low credits, "come back" and weekly goal nudges. */
+  notifyNudges: boolean("notify_nudges").notNull().default(true),
+  weeklyClassGoal: smallint("weekly_class_goal").notNull().default(2),
+  weeklyLessonGoal: smallint("weekly_lesson_goal").notNull().default(3),
+  /** Student closed the first-run learning & retention checklist on Home. */
+  retentionGuideCompleted: boolean("retention_guide_completed").notNull().default(false),
+  /** Copy peer academy mail to the user's personal inbox (SMTP). In-app Email is always on. */
+  academyMailExternalCopy: boolean("academy_mail_external_copy").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Every automatic message sent once (reminders, alerts, nudges). The unique
+ * key makes the scheduler safe to run as often as it likes.
+ */
+export const notificationLog = pgTable(
+  "notification_log",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** What it is about: a class id, or a period such as 2026-W48. */
+    ref: text("ref").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("notification_log_once_idx").on(table.kind, table.userId, table.ref)],
+);
+
+/** Web Push subscriptions (one per browser or installed app). */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("push_subscriptions_endpoint_idx").on(table.endpoint),
+    index("push_subscriptions_user_idx").on(table.userId),
+  ],
+);

@@ -34,7 +34,7 @@ type ClassTemplate = {
   teacherEmail: string;
   item: Omit<
     LiveClass,
-    "id" | "teacherId" | "teacherName" | "teacherAvatar" | "timeZone" | "meetingRoom"
+    "id" | "teacherId" | "teacherName" | "teacherEmail" | "teacherAvatar" | "timeZone" | "meetingRoom"
   >;
 };
 
@@ -517,6 +517,9 @@ export async function seedDemoLiveClasses() {
             }
           : null,
         rescheduledFrom: item.rescheduledFrom ? shiftFromDemo(item.rescheduledFrom, base) : null,
+        // Past demo classes happened: the teacher opened the room a minute early.
+        liveStartedAt: !canceled && endsAt.getTime() < Date.now() ? new Date(startsAt.getTime() - 60_000) : null,
+        liveEndedAt: !canceled && endsAt.getTime() < Date.now() ? endsAt : null,
       });
     } catch (error) {
       console.warn(`[seed] Skip ${template.id}: ${(error as Error).message}`);

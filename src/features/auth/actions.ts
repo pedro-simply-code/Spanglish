@@ -115,10 +115,11 @@ export async function completeOnboardingAction(
   await setLocaleCookie(parsed.data.locale);
   await auditFromRequest({ action: "profile.completed", actorUserId: actor.userId });
 
+  const dashboard = getDashboardPath(actor.roles, actor.activeRole);
   return {
     ok: true,
     message: "PROFILE_SAVED",
-    redirectTo: getDashboardPath(actor.roles, actor.activeRole),
+    redirectTo: dashboard === "/home" ? "/home?welcome=1" : dashboard,
   };
 }
 

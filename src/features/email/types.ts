@@ -5,6 +5,7 @@ export type EmailAttachment = {
   image: string;
   title: string;
   fileSize: string;
+  href?: string;
 };
 
 export type Email = {
@@ -31,6 +32,10 @@ export type Email = {
   mailbox: "inbox" | "sent";
   counterpartEmail: string;
   counterpartName: string;
+  threadId: string;
+  sessionId: string | null;
+  /** When the inbox groups by thread, total messages in the conversation. */
+  threadMessageCount: number;
 };
 
 export type EmailFilterId =

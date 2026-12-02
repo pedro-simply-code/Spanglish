@@ -19,6 +19,8 @@ import {
   twoFactors,
   users,
   verifications,
+  pushSubscriptions,
+  userPreferences,
 } from "@/server/db/schema";
 import { deleteRecordingObject } from "@/server/storage/b2";
 
@@ -106,6 +108,9 @@ export async function deleteStudentAccount(actor: AuthSession, confirmEmail: str
     db.delete(verifications).where(eq(verifications.identifier, originalEmail)),
     db.delete(twoFactors).where(eq(twoFactors.userId, userId)),
     db.delete(accounts).where(eq(accounts.userId, userId)),
+    // No more notifications to devices or preferences for a deleted account.
+    db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId)),
+    db.delete(userPreferences).where(eq(userPreferences.userId, userId)),
   ]);
 
   await db

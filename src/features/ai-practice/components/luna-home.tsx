@@ -48,13 +48,23 @@ type LunaHomeProps = {
   perClass: number;
   credits: number;
   tokensPerConversation: number;
+  speakPath?: string;
+  liveKit?: boolean;
 };
 
 const stateOf = (conversation: AiConversationSummary) =>
   conversation.status === "active" ? "active" : conversation.hasFeedback ? "reportReady" : "reportPending";
 
 /** "Habla con Luna": pick a topic (left), past practices with their reports, and what you have left (right). */
-export function LunaHome({ conversations, freeLeft, perClass, credits, tokensPerConversation }: LunaHomeProps) {
+export function LunaHome({
+  conversations,
+  freeLeft,
+  perClass,
+  credits,
+  tokensPerConversation,
+  speakPath = SPEAK_PATH,
+  liveKit = false,
+}: LunaHomeProps) {
   const t = useTranslations("student.ai");
   const locale = useLocale() === "es" ? "es" : "en";
   const format = useFormatter();
@@ -80,7 +90,7 @@ export function LunaHome({ conversations, freeLeft, perClass, credits, tokensPer
     setStarting(input.topicKey ?? CUSTOM_SCENARIO);
     startTransition(async () => {
       const result = await startVoicePracticeAction(input);
-      if (result.ok && result.id) router.push(`${SPEAK_PATH}?c=${result.id}`);
+      if (result.ok && result.id) router.push(`${speakPath}?c=${result.id}`);
       else showError({ message: result.message });
       setStarting(null);
     });
@@ -294,7 +304,7 @@ export function LunaHome({ conversations, freeLeft, perClass, credits, tokensPer
                               </Box>
 
                               <LinkButton
-                                href={`${SPEAK_PATH}?c=${conversation.id}`}
+                                href={`${speakPath}?c=${conversation.id}`}
                                 variant={state === "active" ? "contained" : "outlined"}
                                 endIcon={<IconArrowRight size={16} />}
                                 sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
@@ -338,9 +348,9 @@ export function LunaHome({ conversations, freeLeft, perClass, credits, tokensPer
               <CardContent sx={{ p: "15px", "&:last-child": { pb: "15px" } }}>
                 <Stack alignItems="center" textAlign="center" spacing={1}>
                   <LunaAvatar size={110} />
-                  <Typography variant="h5">{t("luna.cardTitle")}</Typography>
+                  <Typography variant="h5">{liveKit ? t("luna.cardTitleLiveKit") : t("luna.cardTitle")}</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {t("lunaHome.tagline")}
+                    {liveKit ? t("lunaHome.taglineLiveKit") : t("lunaHome.tagline")}
                   </Typography>
                 </Stack>
                 <Divider sx={{ my: 2 }} />

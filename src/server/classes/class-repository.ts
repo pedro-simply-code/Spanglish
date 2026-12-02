@@ -36,6 +36,7 @@ async function toViews(rows: ClassSessionRow[]): Promise<LiveClass[]> {
       .select({
         id: users.id,
         name: users.name,
+        email: users.email,
         image: users.image,
         timezone: users.timezone,
       })
@@ -100,6 +101,7 @@ async function toViews(rows: ClassSessionRow[]): Promise<LiveClass[]> {
       id: row.id,
       teacherId: row.teacherId,
       teacherName: teacher?.name ?? "Teacher",
+      teacherEmail: teacher?.email ?? "",
       teacherAvatar: teacher?.image ?? "",
       topic: row.topic,
       description: row.description,

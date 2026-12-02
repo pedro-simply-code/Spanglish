@@ -24,6 +24,7 @@ import { ChatHome } from "@/features/ai-practice/components/chat-home";
 import { LunaAvatar } from "@/features/ai-practice/components/luna-avatar";
 import { LunaHome } from "@/features/ai-practice/components/luna-home";
 import { LunaVoice } from "@/features/ai-practice/components/luna-voice";
+import { LunaVoiceLiveKit } from "@/features/ai-practice/components/luna-voice-livekit";
 import { SceneBubbles, bubbleText } from "@/features/ai-practice/components/scene-bubbles";
 import { TranslateToggle, useConversationTranslation } from "@/features/ai-practice/components/use-conversation-translation";
 import {
@@ -32,16 +33,20 @@ import {
   type AiScenarioCard,
 } from "@/lib/ai-practice";
 import { sceneSpeakers } from "@/lib/ai-scene-speakers";
+import { SPEAK_LIVEKIT_PATH } from "@/lib/luna-livekit";
 import { useAppToast } from "@/lib/use-app-toast";
 import {
   CHAT_PATH,
   ChatBubble,
+  SPEAK_PATH,
   UsageMeter,
 } from "@/features/ai-practice/components/ai-practice-parts";
 
 type AiPracticeProps = {
-  /** "speak": voice practice with Luna (/speak) · "chat": written scenes (/chat). */
-  kind: "speak" | "chat";
+  /** speak / speak-livekit: Luna by voice · chat: written scenes. */
+  kind: "speak" | "speak-livekit" | "chat";
+  /** When AI works but LiveKit Luna is missing. */
+  liveKitReady?: boolean;
   configured: boolean;
   scenarios: AiScenarioCard[];
   /** Free conversations left for this practice (from attended classes). */
@@ -62,13 +67,20 @@ export function AiPractice(props: AiPracticeProps) {
   if (!props.configured) {
     return (
       <Box mt={3}>
-        <Alert severity="info">{t("notConfigured")}</Alert>
+        <Alert severity="info">
+          {props.kind === "speak-livekit" && props.liveKitReady === false
+            ? t("notConfiguredLiveKit")
+            : t("notConfigured")}
+        </Alert>
       </Box>
     );
   }
+  if (props.selected?.mode === "voice" && props.kind === "speak-livekit") {
+    return <LunaVoiceLiveKit conversation={props.selected} />;
+  }
   if (props.selected?.mode === "voice") return <LunaVoice conversation={props.selected} />;
   if (props.selected) return <AiChat conversation={props.selected} />;
-  if (props.kind === "speak") {
+  if (props.kind === "speak" || props.kind === "speak-livekit") {
     return (
       <LunaHome
         conversations={props.conversations}
@@ -76,6 +88,8 @@ export function AiPractice(props: AiPracticeProps) {
         perClass={props.perClass}
         credits={props.credits}
         tokensPerConversation={props.tokensPerConversation}
+        speakPath={props.kind === "speak-livekit" ? SPEAK_LIVEKIT_PATH : SPEAK_PATH}
+        liveKit={props.kind === "speak-livekit"}
       />
     );
   }

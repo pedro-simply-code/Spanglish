@@ -34,6 +34,9 @@ import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { LinkButton } from "@/components/ui/link-button";
 import { SectionCard } from "@/components/ui/section-card";
 import { formatClassType } from "@/features/classes/format";
+import { WeeklyGoal, type WeeklyGoalView } from "@/features/home/components/weekly-goal";
+import { GuidedRetentionWizard, LearningPathCard } from "@/features/retention";
+import type { LearningPathView } from "@/lib/learning-path";
 import type { ClassType } from "@/features/academy/data";
 import type {
   AssignmentSummary,
@@ -85,6 +88,10 @@ type HomeOverviewProps = {
   profileReminder?: "goal" | "photo" | null;
   /** Practice lessons: XP this week and sets from their classes still to finish. */
   practice?: { weekXp: number; pending: { id: string; title: string }[] };
+  goal?: WeeklyGoalView;
+  learningPath?: LearningPathView;
+  retentionGuideCompleted?: boolean;
+  welcome?: boolean;
 };
 
 /** The student's home: next class, credits, what to do now, and real progress. */
@@ -99,6 +106,10 @@ export function HomeOverview({
   lastLesson,
   profileReminder = null,
   practice = { weekXp: 0, pending: [] },
+  goal,
+  learningPath,
+  retentionGuideCompleted = true,
+  welcome = false,
 }: HomeOverviewProps) {
   const t = useTranslations("student.learn.home");
   const tStudent = useTranslations("student");
@@ -268,12 +279,24 @@ export function HomeOverview({
           );
         })}
 
+        {learningPath ? (
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <LearningPathCard path={learningPath} />
+          </Grid>
+        ) : null}
+        {!retentionGuideCompleted && learningPath ? (
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <GuidedRetentionWizard visible path={learningPath} welcome={welcome} />
+          </Grid>
+        ) : null}
+
         <Grid size={{ xs: 12, lg: 6 }}>
           <SectionCard title={t("weekTitle")} subtitle={
               practice.weekXp
                 ? `${t("weekSubtitle", { minutes: insights.weeklyMinutes.reduce((sum, day) => sum + day.minutes, 0) })} · ${t("weekXp", { xp: practice.weekXp })}`
                 : t("weekSubtitle", { minutes: insights.weeklyMinutes.reduce((sum, day) => sum + day.minutes, 0) })
             }>
+            {goal ? <WeeklyGoal goal={goal} /> : null}
             <WeeklyActivityChart
               categories={insights.weeklyMinutes.map((day) =>
                 format.dateTime(new Date(`${day.date}T12:00:00Z`), { weekday: "short", timeZone: "UTC" }),

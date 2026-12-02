@@ -147,6 +147,7 @@ export async function gradeSubmissionAction(input: {
 export async function submitAssignmentAction(input: {
   assignmentId: string;
   answers: Record<string, string>;
+  audioAnswers?: Record<string, string>;
 }): Promise<LearningActionResult & { score?: number | null; maxScore?: number; graded?: boolean }> {
   const t = await getTranslations("student.learn.actions");
   const actor = await getActorWithPermission("materials:read");

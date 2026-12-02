@@ -36,6 +36,7 @@ export type AuditAction =
   | "order.paid"
   | "order.amount_mismatch"
   | "ai_order.paid"
+  | "finance.exported"
   | "ai_order.amount_mismatch"
   | "ai_pack.saved"
   | "payment.providers_changed"

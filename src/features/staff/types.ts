@@ -24,6 +24,7 @@ export type ManagerTodayClass = {
 /** One line in the coordinator's to-do; the client words it (plurals, money). */
 export type ManagerPendingItem =
   | { kind: "notOpened"; id: string; href: string; severity: "high"; topic: string; teacherName: string; minutes: number }
+  | { kind: "teacherNoShow"; id: string; href: string; severity: "high"; topic: string; teacherName: string; startsAt: string }
   | { kind: "applications"; id: string; href: string; severity: "high"; count: number }
   | { kind: "materials"; id: string; href: string; severity: "normal"; count: number }
   | {
@@ -42,7 +43,7 @@ export type ManagerPendingItem =
   | { kind: "noAvailability"; id: string; href: string; severity: "low"; count: number }
   | { kind: "quietStudents"; id: string; href: string; severity: "low"; count: number };
 
-export type ManagerTeacherFlag = "noAvailability" | "noUpcoming" | "toGrade" | "lowRating";
+export type ManagerTeacherFlag = "noShow" | "late" | "noAvailability" | "noUpcoming" | "toGrade" | "lowRating";
 
 export type ManagerTeamRow = {
   id: string;
@@ -55,6 +56,8 @@ export type ManagerTeamRow = {
   ratingCount: number;
   upcoming: number;
   toGrade: number;
+  /** Rooms opened on time over the last 30 days (null without classes). */
+  punctualityPct: number | null;
   flags: ManagerTeacherFlag[];
 };
 
@@ -68,6 +71,8 @@ export type ManagerStudentsSummary = {
   idleWithCredits: number;
   /** Took a trial class and never bought. */
   trialsNoPurchase: number;
+  /** Classes missed by students in the last 30 days (the class did happen). */
+  noShows30: number;
 };
 
 export type ManagerMoney = {

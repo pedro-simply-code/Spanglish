@@ -7,8 +7,9 @@ project; no Deepgram key is needed.
 
 How it fits with the app:
 
-1. The app puts a dispatch for this agent (by name) in every class token
-   (`src/server/classes/livekit.ts`), so LiveKit sends it into each class room.
+1. When the teacher turns on **Transcribe**, the app dispatches this agent into
+   the room; when they turn it off, the app disconnects the agent and clears
+   the dispatch (`src/server/classes/livekit-agent-dispatch.ts`).
 2. The agent runs one transcriber per participant, so every line already knows
    who spoke. The app stores the role (teacher / student) from the class itself.
 3. Lines appear live in the room's Transcript tab (`lk.transcription` text
@@ -52,6 +53,24 @@ lk agent logs                     # live logs
 Later changes: `lk agent deploy`. Change a secret:
 `lk agent update-secrets --secrets "SPANGLISH_APP_URL=https://…"`.
 Delete `agent.secrets.env` after creating the agent (it holds the secret).
+
+## Luna voice agent (`/speak-livekit`)
+
+A second worker, `luna-voice-agent.ts`, speaks with **Cartesia Daniela** (es-MX) and
+transcribes the student mic with **Deepgram** (LiveKit Inference). The browser only
+runs the UI; it does not use Web Speech for `/speak-livekit`.
+
+| Where | Variable | Value |
+| --- | --- | --- |
+| App `.env` | `LUNA_VOICE_AGENT_NAME` | `spanglish-luna-voice` (must match the agent) |
+| Agent `.env` | `LUNA_VOICE_AGENT_NAME` | same as the app |
+
+Register and deploy it like the classroom agent (separate LiveKit Cloud agent), or
+run locally: **`pnpm agent:dev:luna`** in a second terminal while the app is on `pnpm dev`.
+
+**Do not** run only `pnpm dev` in `agent/` — that starts the **classroom** worker
+(`spanglish-classroom`). Luna LiveKit needs **`pnpm dev:luna`** (`spanglish-luna-voice`).
+You can run both workers in two terminals if you use classes and Luna voice.
 
 ## Run locally
 

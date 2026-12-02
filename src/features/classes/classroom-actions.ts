@@ -22,7 +22,11 @@ import {
   muteAllRemoteTracks,
   muteParticipantMicrophone,
 } from "@/server/classes/livekit-moderation";
-import { sanitizeLiveKitRoomName } from "@/server/classes/livekit";
+import {
+  ensureClassroomAgentDispatch,
+  releaseClassroomAgentFromRoom,
+} from "@/server/classes/livekit-agent-dispatch";
+import { isClassroomAgentConfigured, sanitizeLiveKitRoomName } from "@/server/classes/livekit";
 import {
   endClassLiveSession,
   getClassLiveSession,
@@ -173,7 +177,9 @@ export async function startClassLiveSessionAction(
     return { ok: true, message: t("actions.alreadyOpen") };
   }
 
-  const join = getJoinState(gate.item!, appNow(), getClassPolicy());
+  const join = getJoinState(gate.item!, appNow(), getClassPolicy(), undefined, {
+    isAssignedTeacher: true,
+  });
   if (!join.canJoin) {
     return { ok: false, message: join.message };
   }
@@ -290,7 +296,10 @@ export async function muteAllClassroomAudioAction(
   if (mod.error) return { ok: false, message: mod.error };
 
   const roomName = sanitizeLiveKitRoomName(classRoomName(classId));
-  const result = await muteAllRemoteTracks(roomName);
+  const teacherId = mod.item!.teacherId;
+  const result = await muteAllRemoteTracks(roomName, {
+    skipIdentities: teacherId ? [teacherId] : [],
+  });
   return { ok: result.ok, message: result.message };
 }
 
@@ -389,7 +398,9 @@ async function assertClassroomRoomOpen(classId: string, guestJoinToken?: string 
     if (!item) {
       return { ok: false as const, message: t("actions.classNotFoundOrDenied") };
     }
-    const join = getJoinState(item, appNow(), getClassPolicy());
+    const join = getJoinState(item, appNow(), getClassPolicy(), undefined, {
+      isAssignedTeacher: isAssignedClassTeacher(actor, item),
+    });
     if (!join.canJoin) {
       return { ok: false as const, message: join.message };
     }
@@ -492,6 +503,33 @@ export async function sendClassroomChatMessageAction(
   } catch {
     return { ok: false, message: t("actions.chatSaveFailed") };
   }
+}
+
+/** Host toggles live transcription: dispatch the agent on, remove it when off. */
+export async function setClassroomTranscriptionAction(
+  classId: string,
+  enabled: boolean,
+): Promise<ClassroomActionResult> {
+  const t = await getTranslations("classroom");
+  const mod = await assertModerator(classId);
+  if (mod.error) return { ok: false, message: mod.error };
+  if (!isClassroomAgentConfigured()) {
+    return { ok: false, message: t("toolbar.transcribeNeedsAgent") };
+  }
+
+  const roomName = sanitizeLiveKitRoomName(classRoomName(classId));
+  if (enabled) {
+    const result = await ensureClassroomAgentDispatch(roomName, classId);
+    return { ok: result.ok, message: result.ok ? t("actions.transcriberRequested") : result.message };
+  }
+
+  const result = await releaseClassroomAgentFromRoom(roomName);
+  return { ok: result.ok, message: result.ok ? t("actions.transcriberReleased") : result.message };
+}
+
+/** @deprecated Use setClassroomTranscriptionAction(classId, true) */
+export async function requestClassroomTranscriberAction(classId: string): Promise<ClassroomActionResult> {
+  return setClassroomTranscriptionAction(classId, true);
 }
 
 /** Transcript so far, for the room's transcript panel (late joiners, reloads). */

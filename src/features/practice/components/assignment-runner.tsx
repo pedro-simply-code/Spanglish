@@ -19,6 +19,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { SectionCard } from "@/components/ui/section-card";
 import { AssignmentStatusChip } from "@/features/learning";
 import { submitAssignmentAction } from "@/features/learning/actions";
+import { SpeakingAnswerField } from "@/features/retention";
 import type { AssignmentDetail } from "@/lib/learning-types";
 import { useAppToast } from "@/lib/use-app-toast";
 
@@ -42,15 +43,24 @@ export function AssignmentRunner({
       (submission?.answers ?? []).map((item) => [item.questionId, item.answer]),
     ),
   );
-  const answered = assignment.questions.filter((q) =>
-    (answers[q.id] ?? "").trim(),
-  ).length;
+  const [audioAnswers, setAudioAnswers] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (submission?.answers ?? [])
+        .filter((item) => "audioKey" in item && item.audioKey)
+        .map((item) => [item.questionId, String((item as { audioKey?: string }).audioKey)]),
+    ),
+  );
+  const answered = assignment.questions.filter((q) => {
+    if (q.type === "speaking") return Boolean(audioAnswers[q.id]);
+    return (answers[q.id] ?? "").trim().length > 0;
+  }).length;
 
   const submit = () =>
     startTransition(async () => {
       const result = await submitAssignmentAction({
         assignmentId: assignment.id,
         answers,
+        audioAnswers,
       });
       if (result.ok) {
         showSuccess({ message: result.message });
@@ -198,6 +208,19 @@ export function AssignmentRunner({
                         );
                       })}
                     </RadioGroup>
+                  ) : question.type === "speaking" ? (
+                    <SpeakingAnswerField
+                      disabled={graded}
+                      audioKey={audioAnswers[question.id] ?? null}
+                      onAudioKey={(key) =>
+                        setAudioAnswers((current) => {
+                          const next = { ...current };
+                          if (key) next[question.id] = key;
+                          else delete next[question.id];
+                          return next;
+                        })
+                      }
+                    />
                   ) : (
                     <TextField
                       fullWidth

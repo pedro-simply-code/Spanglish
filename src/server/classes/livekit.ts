@@ -1,4 +1,4 @@
-import { AccessToken, RoomAgentDispatch, RoomConfiguration } from "livekit-server-sdk";
+import { AccessToken, RoomConfiguration } from "livekit-server-sdk";
 import { env } from "@/env";
 
 export function sanitizeLiveKitRoomName(room: string) {
@@ -65,20 +65,13 @@ export async function createLiveKitRoomToken(input: LiveKitGrantInput) {
     canUpdateOwnMetadata: !guest,
   });
 
-  // The room is created by whoever joins first; it asks LiveKit to send the
-  // classroom agent in (once per room) to transcribe everyone.
+  // Room timeouts only. The classroom transcriber is dispatched when the
+  // teacher enables Transcribe (see ensureClassroomAgentDispatch), so we do
+  // not attach agents here — that duplicated jobs if we also called CreateDispatch.
   if (isClassroomAgentConfigured()) {
     token.roomConfig = new RoomConfiguration({
-      // Spelled out: a room configuration replaces LiveKit's defaults, and a
-      // 0 here could close the room as soon as someone reloads the page.
       emptyTimeout: 300,
       departureTimeout: 20,
-      agents: [
-        new RoomAgentDispatch({
-          agentName: env.CLASSROOM_AGENT_NAME!,
-          metadata: JSON.stringify({ classId: input.classId }),
-        }),
-      ],
     });
   }
 

@@ -7,7 +7,7 @@ import { AssignmentRunner } from "@/features/practice";
 import { resolveTimeZone } from "@/lib/timezone";
 import { getActorWithPermission } from "@/server/auth/session";
 import { getUserProfile } from "@/server/auth/user-repository";
-import { getAssignmentForStudent } from "@/server/learning/assignments";
+import { resolveStudentPracticeAssignment } from "@/server/learning/assignments";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("student");
@@ -34,7 +34,7 @@ async function PracticeFormContent({ params }: PracticeFormPageProps) {
   if (!actor) notFound();
   const { id } = await params;
   const [assignment, profile] = await Promise.all([
-    getAssignmentForStudent(actor, id),
+    resolveStudentPracticeAssignment(actor, id),
     getUserProfile(actor.userId),
   ]);
   if (!assignment) notFound();

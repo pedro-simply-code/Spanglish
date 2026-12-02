@@ -60,7 +60,9 @@ export type ClassroomHostSignal =
       type: "raised_hand";
       identity: string;
       decision: "accepted" | "denied" | "released";
-    };
+    }
+  /** Live transcript panel + transcriber agent for this session. */
+  | { type: "transcription"; enabled: boolean };
 
 export type ClassroomLayoutMode = "speaker" | "gallery";
 
@@ -69,6 +71,8 @@ export type ClassroomParticipantMeta = {
   avatarUrl?: string;
   /** When true, others show this participant's account photo when their camera is off. */
   logoCover?: boolean;
+  /** Set by the host: live transcript panel is on for everyone in the class. */
+  liveTranscription?: boolean;
 };
 
 export function parseClassroomParticipantMetadata(raw: string | undefined): ClassroomParticipantMeta {

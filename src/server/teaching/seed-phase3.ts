@@ -32,7 +32,7 @@ const demoVisibility: Record<string, { visibility: MaterialVisibility; moderatio
   "mat-interview-frames": { visibility: "private", moderation: "none" },
   "mat-pronunciation-notes": { visibility: "shared", moderation: "none" },
   "mat-business-intro": { visibility: "shared", moderation: "none" },
-  "mat-travel-quiz": { visibility: "global", moderation: "pending" },
+  "mat-travel-quiz": { visibility: "global", moderation: "approved" },
 };
 
 const ratingComments = [
@@ -135,6 +135,8 @@ export async function seedPhase3Demo() {
       bookedByUserId: studentId,
       topic: "Conversation practice",
       description: "Delivered last month (demo history).",
+      liveStartedAt: new Date(startsAt.getTime() - 60_000),
+      liveEndedAt: new Date(startsAt.getTime() + duration * 60_000),
     });
     await db.insert(classParticipants).values({
       sessionId,

@@ -43,12 +43,12 @@ export type SubmissionView = {
   feedback: string | null;
   submittedAt: string;
   gradedAt: string | null;
-  answers: { questionId: string; answer: string; points?: number | null }[];
+  answers: { questionId: string; answer: string; audioKey?: string; points?: number | null }[];
 };
 
 export type AssignmentSummary = {
   id: string;
-  sessionId: string;
+  sessionId: string | null;
   classTopic: string;
   classStartsAt: string;
   materialId: string;

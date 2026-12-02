@@ -12,10 +12,14 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function EmailPage() {
+type EmailPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default function EmailPage({ searchParams }: EmailPageProps) {
   return (
     <Suspense fallback={<AppCardSkeleton />}>
-      <EmailAppContent />
+      <EmailAppContent searchParams={searchParams} />
     </Suspense>
   );
 }

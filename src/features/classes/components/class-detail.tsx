@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { useLiveNow } from "@/lib/use-live-now";
 import { useLocale, useTranslations } from "next-intl";
 import { defaultLocale, isAppLocale } from "@/i18n/config";
 import { useAppToast } from "@/lib/use-app-toast";
@@ -30,6 +31,7 @@ import {
   IconClock,
   IconExternalLink,
   IconFileText,
+  IconMail,
   IconNotebook,
   IconRefresh,
   IconVideo,
@@ -55,6 +57,7 @@ import {
 } from "@/features/classes/actions";
 import { ClassStatusChip } from "@/features/classes/components/class-status-chip";
 import { classRoomHref } from "@/features/classes/data";
+import { buildAcademyComposeUrl, buildClassThreadUrl } from "@/lib/academy-contact";
 import {
   formatClassDate,
   formatClassDateTime,
@@ -117,17 +120,6 @@ const fixtureTopics: Record<string, StudentKey> = {
   "class-0902": "fixtures.classes.class0902.topic",
   "class-0801": "fixtures.classes.class0801.topic",
   "class-0802": "fixtures.classes.class0802.topic",
-};
-
-const fixtureDescriptions: Record<string, StudentKey> = {
-  "class-1003": "fixtures.classes.class1003.description",
-  "class-1004": "fixtures.classes.class1004.description",
-  "class-1001": "fixtures.classes.class1001.description",
-  "class-1002": "fixtures.classes.class1002.description",
-  "class-0901": "fixtures.classes.class0901.description",
-  "class-0902": "fixtures.classes.class0902.description",
-  "class-0801": "fixtures.classes.class0801.description",
-  "class-0802": "fixtures.classes.class0802.description",
 };
 
 const fixtureAgenda: Record<string, StudentKey> = {
@@ -232,10 +224,10 @@ export function ClassDetail({
   learning = null,
   library = [],
 }: ClassDetailProps) {
+  const liveNow = useLiveNow(now, 30_000);
   const router = useRouter();
   const t = useTranslations("student");
   const topic = fixtureText(t, fixtureTopics, item.id, item.topic);
-  const description = fixtureText(t, fixtureDescriptions, item.id, item.description);
   const agenda = fixtureList(t, fixtureAgenda, item.id, item.agenda);
   const outcomes = fixtureList(t, fixtureOutcomes, item.id, item.outcomes);
   const materialTitles = fixtureList(t, fixtureMaterialTitles, item.id, [
@@ -261,13 +253,15 @@ export function ClassDetail({
   const [dayKey, setDayKey] = useState("");
   const [startsAt, setStartsAt] = useState("");
 
-  const status = getClassStatus(item, now);
-  const join = getJoinState(item, now, policy, t);
-  const cancelDecision = decideClassChange(item, "cancel", now, policy, t, appLocale);
+  const status = getClassStatus(item, liveNow);
+  const join = getJoinState(item, liveNow, policy, t, {
+    isAssignedTeacher: relation === "teacher",
+  });
+  const cancelDecision = decideClassChange(item, "cancel", liveNow, policy, t, appLocale);
   const rescheduleDecision = decideClassChange(
     item,
     "reschedule",
-    now,
+    liveNow,
     policy,
     t,
     appLocale,
@@ -276,16 +270,14 @@ export function ClassDetail({
   const isParticipant = relation === "participant";
   const isPaired = (item.participants?.length ?? 0) > 1;
   const partners = (item.participants ?? []).filter((person) => person.userId !== viewerId);
-  const canCancel = isParticipant
-    ? cancelDecision.allowed
-    : status === "upcoming";
+  const canCancel = cancelDecision.allowed;
   const proposal = item.pendingChange ?? null;
   const [stars, setStars] = useState<number | null>(myRating?.stars ?? null);
   const [ratingComment, setRatingComment] = useState(myRating?.comment ?? "");
   const canRate =
     isParticipant &&
     status === "completed" &&
-    new Date(now).getTime() - new Date(item.startsAt).getTime() < (14 * 24 + 2) * 3_600_000;
+    new Date(liveNow).getTime() - new Date(item.startsAt).getTime() < (14 * 24 + 2) * 3_600_000;
 
   const submitRating = () => {
     if (!stars) return;
@@ -548,47 +540,100 @@ export function ClassDetail({
                     <Typography variant="h4" mt={1.5}>
                       {topic}
                     </Typography>
-                    <Typography color="text.secondary" mt={1}>
-                      {description}
-                    </Typography>
 
-                    <Stack
-                      direction={{ xs: "column", sm: "row" }}
-                      spacing={{ xs: 0.5, sm: 2 }}
-                      mt={2}
-                    >
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Avatar
-                          src={item.teacherAvatar}
-                          alt={item.teacherName}
-                          sx={{ width: 26, height: 26 }}
-                        />
-                        <Typography variant="body2" color="text.secondary">
-                          {item.teacherName}
-                        </Typography>
+                    <Stack spacing={1.25} mt={2}>
+                      <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        flexWrap="wrap"
+                        gap={1}
+                      >
+                        <Stack direction="row" spacing={1} alignItems="center" minWidth={0}>
+                          <Avatar
+                            src={item.teacherAvatar}
+                            alt={item.teacherName}
+                            sx={{ width: 28, height: 28 }}
+                          />
+                          <Typography variant="subtitle2" fontWeight={600} noWrap>
+                            {item.teacherName}
+                          </Typography>
+                        </Stack>
+                        <Stack direction="row" spacing={0.75} flexShrink={0}>
+                          {relation === "participant" && item.teacherEmail ? (
+                            <>
+                              <LinkButton
+                                href={buildAcademyComposeUrl({
+                                  to: item.teacherEmail,
+                                  recipientName: item.teacherName,
+                                  topic: topic,
+                                  sessionId: item.id,
+                                })}
+                                size="small"
+                                variant="outlined"
+                                startIcon={<IconMail size={15} />}
+                                endIcon={null}
+                                title={t("classes.detail.messageTeacherHint")}
+                              >
+                                {t("classes.detail.messageTeacher")}
+                              </LinkButton>
+                              <LinkButton
+                                href={buildClassThreadUrl(item.id)}
+                                size="small"
+                                variant="outlined"
+                                startIcon={<IconMail size={15} />}
+                                endIcon={null}
+                                title={t("classes.detail.classMessagesHint")}
+                              >
+                                {t("classes.detail.classMessages")}
+                              </LinkButton>
+                            </>
+                          ) : null}
+                          {relation === "teacher" ? (
+                            <LinkButton
+                              href={buildClassThreadUrl(item.id)}
+                              size="small"
+                              variant="outlined"
+                              startIcon={<IconMail size={15} />}
+                              endIcon={null}
+                              title={t("classes.detail.classMessagesHint")}
+                            >
+                              {t("classes.detail.classMessages")}
+                            </LinkButton>
+                          ) : null}
+                        </Stack>
                       </Stack>
-                      <Stack direction="row" spacing={0.75} alignItems="center">
-                        <IconCalendarEvent size={15} />
-                        <Typography variant="body2" color="text.secondary">
-                          {formatClassDate(item.startsAt, appLocale)}
-                        </Typography>
+
+                      <Stack
+                        direction="row"
+                        spacing={{ xs: 1.5, sm: 2.5 }}
+                        flexWrap="wrap"
+                        alignItems="center"
+                      >
+                        <Stack direction="row" spacing={0.75} alignItems="center">
+                          <IconCalendarEvent size={15} />
+                          <Typography variant="body2" color="text.secondary">
+                            {formatClassDate(item.startsAt, appLocale)}
+                          </Typography>
+                        </Stack>
+                        <Stack direction="row" spacing={0.75} alignItems="center">
+                          <IconClock size={15} />
+                          <Typography variant="body2" color="text.secondary">
+                            {formatClassTimeRange(item, appLocale)}
+                          </Typography>
+                        </Stack>
                       </Stack>
-                      <Stack direction="row" spacing={0.75} alignItems="center">
-                        <IconClock size={15} />
-                        <Typography variant="body2" color="text.secondary">
-                          {formatClassTimeRange(item, appLocale)}
-                        </Typography>
-                      </Stack>
+
+                      <Typography
+                        variant="body2"
+                        fontWeight={600}
+                        color={join.canJoin ? "success.main" : "text.secondary"}
+                      >
+                        {join.canJoin
+                          ? join.message
+                          : `${formatRelativeStart(item, liveNow, t)} · ${join.message}`}
+                      </Typography>
                     </Stack>
-
-                    <Typography
-                      variant="body2"
-                      mt={1.5}
-                      fontWeight={600}
-                      color={join.canJoin ? "success.main" : "text.secondary"}
-                    >
-                      {formatRelativeStart(item, now, t)} · {join.message}
-                    </Typography>
 
                     {partners.length ? (
                       <Typography variant="body2" color="text.secondary" mt={1}>
@@ -1074,7 +1119,7 @@ export function ClassDetail({
             variant="contained"
             color="error"
             onClick={submitCancel}
-            disabled={pending}
+            disabled={pending || !canCancel}
           >
             {pending ? t("classes.detail.canceling") : t("classes.detail.confirmCancel")}
           </Button>

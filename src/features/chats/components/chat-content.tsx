@@ -150,7 +150,7 @@ export function ChatContent({
           <Box sx={{ height: "650px", overflow: "auto", maxHeight: "800px" }}>
             <Box p={3}>
               {chat.messages.map((message) => {
-                const isFromContact = message.senderId === chat.id;
+                const isFromContact = message.senderId !== "me";
 
                 if (isFromContact) {
                   return (

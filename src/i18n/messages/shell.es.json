@@ -84,7 +84,9 @@
       "studentHome": "Inicio",
       "studentClasses": "Mis clases",
       "studentSpeak": "Habla con Luna",
+      "studentSpeakLivekit": "Habla con Luna (LiveKit)",
       "studentChat": "Chatea con Luna",
+      "academyChat": "Chat",
       "studentStudy": "Estudiar",
       "studentProgress": "Mi progreso",
       "studentCredits": "Mis créditos",
@@ -144,6 +146,8 @@
       "placeholder": "Busca aquí",
       "close": "Cerrar búsqueda",
       "quickLinks": "Accesos rápidos",
+      "globalResults": "Personas y clases",
+      "searching": "Buscando…",
       "noResults": "No se encontraron resultados"
     },
     "sidebar": {
@@ -159,7 +163,8 @@
       "openEmail": "Abrir correo",
       "apps": {
         "calendar": "Calendario",
-        "email": "Correo"
+        "email": "Correo",
+        "chat": "Chat"
       }
     },
     "footer": {
@@ -205,18 +210,43 @@
         "signOut": "Cerrar sesión"
       },
       "notifications": {
-        "daily": {
-          "title": "Recordatorios diarios",
-          "description": "Recibe un recordatorio para practicar cada día."
+        "sections": {
+          "transactional": "Correo de Spanglish",
+          "academyMail": "Mensajes de la academia"
         },
-        "weekly": {
-          "title": "Resumen semanal",
-          "description": "Recibe un resumen de tu progreso cada semana."
+        "classes": {
+          "title": "Avisos de clases",
+          "description": "Reservas, cancelaciones, cambios de horario y códigos de acceso. Se envían a tu correo cuando la academia tiene el servicio configurado."
         },
-        "achievements": {
-          "title": "Alertas de logros",
-          "description": "Entérate en cuanto consigas una insignia nueva."
-        }
+        "reminders": {
+          "title": "Recordatorios de clase",
+          "description": "24 horas y 1 hora antes de cada clase, y «¿cómo te fue?» después."
+        },
+        "nudges": {
+          "title": "Motivación y créditos",
+          "description": "Aviso cuando te quedan pocas clases y un recordatorio si llevas tiempo sin venir."
+        },
+        "academyMailInApp": {
+          "title": "Correo en la app",
+          "description": "Mensajes de maestros y compañeros en Apps → Correo. Siempre activo."
+        },
+        "academyMailExternal": {
+          "title": "Copia a mi correo personal",
+          "description": "Envía también los mensajes entre compañeros a tu Gmail u otro buzón. No afecta avisos de clase ni recordatorios.",
+          "notConfigured": "La academia aún no configuró el correo saliente, así que no hay copias a tu correo personal."
+        },
+        "device": {
+          "title": "Notificaciones en este dispositivo",
+          "description": "Recibe los avisos en tu teléfono o computadora aunque Spanglish esté cerrado.",
+          "turnOn": "Activar",
+          "turnOff": "Desactivar",
+          "notConfigured": "La academia aún no activó las notificaciones push. Mientras tanto recibes los avisos por correo y en tu bandeja de Spanglish.",
+          "needsInstall": "En iPhone y iPad: abre el menú Compartir de Safari, elige «Agregar a pantalla de inicio», abre Spanglish desde ahí y vuelve aquí para activarlas.",
+          "unsupported": "Este navegador no admite notificaciones push. Prueba con Chrome, Edge, Firefox o Safari."
+        },
+        "deviceOn": "Listo: este dispositivo recibirá tus avisos.",
+        "deviceDenied": "El navegador bloqueó las notificaciones. Permítelas en la configuración del sitio y vuelve a intentarlo.",
+        "deviceFailed": "No se pudieron activar. Inténtalo de nuevo."
       },
       "preferences": {
         "levelLabel": "Nivel de español",
@@ -289,7 +319,8 @@
       "payoutsPrepare": "Preparar pagos",
       "payoutsApprove": "Aprobar pagos",
       "rolesManage": "Administrar roles",
-      "platformManage": "Administrar la plataforma"
+      "platformManage": "Administrar la plataforma",
+      "aiPractice": "Practicar con Luna (IA)"
     },
     "demo": {
       "noteStudent": "Panel del estudiante: clases, materiales y progreso.",

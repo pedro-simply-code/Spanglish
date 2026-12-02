@@ -13,7 +13,7 @@ import {
   getRecentAuditForDashboard,
 } from "@/server/admin/insights";
 import { getPayoutAlerts } from "@/server/teaching/dashboards";
-import { accrueEarnings, getFinanceSummary, startOfMonth } from "@/server/teaching/earnings";
+import { accrueEarningsIfStale, getFinanceSummary, startOfMonth } from "@/server/teaching/earnings";
 import { getManagerHome, studentsSummary } from "@/server/teaching/manager-home";
 
 /*
@@ -28,7 +28,7 @@ const severityRank = { critical: 0, warning: 1, info: 2 } as const;
 
 export async function getAdminHome(timeZone: string): Promise<AdminHome> {
   await connection();
-  await accrueEarnings();
+  await accrueEarningsIfStale();
   const now = appNowDate();
   const monthStart = startOfMonth(now);
   const lastMonthStart = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() - 1, 1));

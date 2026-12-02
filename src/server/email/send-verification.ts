@@ -1,7 +1,4 @@
-import { sql } from "drizzle-orm";
 import { env } from "@/env";
-import { db } from "@/server/db";
-import { users } from "@/server/db/schema";
 import { sendTransactionalEmail } from "@/server/email/send-transactional";
 import {
   renderAuthCodeEmail,
@@ -10,8 +7,6 @@ import {
   type EmailLocale,
   type SecurityNoticeType,
 } from "@/server/email/templates";
-import { insertPlatformMessage } from "@/server/messages/mailbox";
-import { getAcademySystemSenderUserId } from "@/server/messages/system-sender";
 
 export type { AuthCodeEmailType, SecurityNoticeType } from "@/server/email/templates";
 
@@ -46,44 +41,29 @@ export async function sendAuthCodeEmail(input: {
   console.error(`[auth] ${input.type} email to ${input.to} not delivered: ${result.devMessage}`);
 }
 
-/** Security notices → Spanglish inbox (not external mail). Login OTP stays external. */
+/** Security notices → external SMTP/Postmark only (not academy peer mail in /apps/email). */
 export async function sendSecurityNotice(input: {
   to: string;
   type: SecurityNoticeType;
   locale: EmailLocale;
   details?: string[];
 }) {
-  const normalized = input.to.trim().toLowerCase();
-  const row = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(sql`lower(${users.email}) = ${normalized}`)
-    .limit(1);
-  const recipient = row[0];
-  if (!recipient) {
-    if (env.NODE_ENV === "development") {
-      console.info(`[auth] ${input.type} platform notice skipped — no user for ${input.to}`);
-    }
-    return;
-  }
-
-  const senderUserId = await getAcademySystemSenderUserId();
-  if (!senderUserId) {
-    console.error("[auth] no admin user to send security platform notices");
-    return;
-  }
-
   const email = renderSecurityNotice(input);
-  const body = `${email.text}\n\nOpen Spanglish → Email in the app.`;
-
-  await insertPlatformMessage({
-    senderUserId,
-    recipientUserId: recipient.id,
+  const result = await sendTransactionalEmail({
+    to: input.to,
     subject: email.subject,
-    body,
+    text: email.text,
+    fallbackHint:
+      "Security notice was not sent. Check email provider configuration in admin insights.",
   });
 
+  if (result.delivered) return;
+
   if (env.NODE_ENV === "development") {
-    console.info(`[auth] ${input.type} platform notice for ${input.to}`);
+    console.info(`[auth] ${input.type} not delivered for ${input.to}: ${result.devMessage}`);
+    console.info(`[auth] ${input.type} content:\n${email.text}`);
+    return;
   }
+
+  console.error(`[auth] ${input.type} email to ${input.to} not delivered: ${result.devMessage}`);
 }

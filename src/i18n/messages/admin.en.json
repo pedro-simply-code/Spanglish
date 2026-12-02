@@ -119,7 +119,8 @@
         "twoFactorLockout": "2FA locked after failed codes",
         "aiCreditsPurchased": "AI credits purchased",
         "aiPackSaved": "AI credit pack saved",
-        "accountDeleted": "Account deleted"
+        "accountDeleted": "Account deleted",
+        "financeExported": "Finance export (CSV)"
       },
       "unknownAccount": "Unknown account"
     },
@@ -1061,7 +1062,13 @@
       },
       "activityTitle": "Recent activity",
       "auditLog": "Audit log",
-      "activityEmpty": "No audit events yet."
+      "activityEmpty": "No audit events yet.",
+      "export": {
+        "title": "Export CSV",
+        "orders": "Orders",
+        "teacher-pay": "Teacher pay",
+        "ai-costs": "AI costs"
+      }
     }
   }
 }

@@ -217,7 +217,7 @@
         "rescheduling": "Reprogramaciones",
         "reschedulingBody": "Al menos {hours} horas antes de que empiece la clase.",
         "joinWindow": "Ventana de acceso",
-        "joinWindowBody": "Abre {before} minutos antes y permanece abierta {after} minutos después del inicio.",
+        "joinWindowBody": "Abre {before} minutos antes del inicio y permanece abierta durante la clase programada, más {after} minutos después.",
         "credits": "Créditos",
         "creditsBody": "Un crédito por clase. Cancela al menos {hours} horas antes y el crédito vuelve a tu paquete.",
         "atGlance": "De un vistazo",
@@ -255,6 +255,10 @@
         "waitingAnswer": "Si no responden en 24 horas, la clase mantiene su hora actual.",
         "answerBefore": "Responde antes de {date}; si no, la clase mantiene su hora.",
         "creditChip": "{count, plural, one {# crédito} other {# créditos}}",
+        "messageTeacher": "Correo",
+        "messageTeacherHint": "Abre un mensaje nuevo. Lo que envíes queda agrupado con esta clase en Correo de la academia (Correo, filtro por clase).",
+        "classMessages": "Mensajes",
+        "classMessagesHint": "Correos de la academia vinculados a esta sesión.",
         "with": "Con {names}",
         "students": "Estudiantes: {names}",
         "rescheduledFrom": "Reprogramada desde {date}.",
@@ -379,8 +383,9 @@
       "joinCompleted": "Esta clase terminó. Mira la grabación en su lugar.",
       "joinTooEarly": "El aula abre {minutes} minutos antes de que empiece la clase.",
       "joinRelaxed": "Ventana de acceso ampliada para pruebas. La sala está abierta antes del horario habitual.",
-      "joinClosed": "La ventana de acceso cerró {minutes} minutos después de que empezara la clase.",
-      "joinOpen": "El aula está abierta. Si tu maestro aún no inicia la clase, esperarás ahí hasta que la inicie."
+      "joinClosed": "La ventana de acceso cerró. Permanece abierta durante la clase programada, más {minutes} minutos después.",
+      "joinOpen": "El aula está abierta. Si tu maestro aún no inicia la clase, esperarás ahí hasta que la inicie.",
+      "joinOpenTeacher": "Puedes entrar a esta clase en cualquier momento antes de que termine, incluso si saliste de la sala por error."
     },
     "pricing": {
       "breadcrumbTitle": "Comprar créditos",
@@ -789,6 +794,19 @@
     "progress": {
       "breadcrumbTitle": "Progreso",
       "breadcrumbSubtitle": "Sigue tu camino de aprendizaje",
+      "export": {
+        "title": "Informe de progreso",
+        "description": "Resumen imprimible de tu actividad de aprendizaje.",
+        "heading": "Informe de aprendizaje — {name}",
+        "generated": "Generado el {date}",
+        "insights": "Destacados",
+        "classes": "Clases completadas: {count}",
+        "streak": "Racha de la semana: {days} días",
+        "words": "Palabras para repasar: {count}",
+        "pending": "Tareas pendientes: {count}",
+        "lastLesson": "Última lección",
+        "print": "Imprimir (usa imprimir del navegador)"
+      },
       "stat": {
         "streak": "Racha de días",
         "words": "Palabras aprendidas",
@@ -1277,7 +1295,13 @@
         "resubmit": "Actualizar entrega",
         "submit": "Entregar",
         "progress": "{answered} de {total} respondidas",
-        "back": "Volver a Práctica"
+        "back": "Volver a Práctica",
+        "speakingRecord": "Grabar respuesta",
+        "speakingReRecord": "Volver a grabar",
+        "speakingStop": "Detener",
+        "speakingUploading": "Subiendo…",
+        "speakingUploadFailed": "No se pudo subir la grabación.",
+        "speakingMicDenied": "Permite el micrófono para grabar tu respuesta."
       },
       "vocabulary": {
         "title": "Vocabulario",
@@ -1384,6 +1408,12 @@
         "learned": "Aprendidas",
         "due": "{count, plural, =0 {Nada por repasar hoy.} one {# palabra por repasar hoy.} other {# palabras por repasar hoy.}}",
         "goVocabulary": "Ir a Vocabulario",
+        "reviewDue": "Repasar palabras pendientes",
+        "reportsTitle": "Certificados e informes",
+        "reportsSubtitle": "Imprime o comparte tu progreso",
+        "exportReport": "Informe imprimible",
+        "certificate": "Certificado",
+        "learningPath": "Ruta en Inicio",
         "practiceTitle": "Práctica",
         "practiceSubtitle": "Promedio en prácticas calificadas",
         "average": "Promedio",
@@ -1452,7 +1482,73 @@
         "allAchievements": "Ver logros",
         "allAchievementsDone": "¡Desbloqueaste todos los logros!",
         "weekXp": "{xp} XP de práctica",
-        "aiSummary": "Resumen con IA"
+        "aiSummary": "Resumen con IA",
+        "goal": {
+          "title": "Tu meta de esta semana",
+          "done": "¡Meta de la semana cumplida! 🎉",
+          "edit": "Cambiar meta",
+          "classes": "Clases",
+          "lessons": "Lecciones de práctica",
+          "dialogTitle": "Tu meta semanal",
+          "classesPerWeek": "Clases por semana",
+          "lessonsPerWeek": "Lecciones de práctica por semana",
+          "classesOption": "{count, plural, one {# clase} other {# clases}}",
+          "lessonsOption": "{count, plural, =0 {Sin lecciones} one {# lección} other {# lecciones}}",
+          "cancel": "Cancelar",
+          "save": "Guardar"
+        }
+      },
+      "path": {
+        "title": "Tu ruta de aprendizaje",
+        "subtitle": "Nivel actual: {level}",
+        "overall": "Progreso de la ruta",
+        "progress": "Progreso completo",
+        "next": "Siguiente: {step}",
+        "complete": "Completaste los pasos iniciales. ¡Sigue con tu ritmo semanal!",
+        "level": {
+          "a1": "Principiante (A1)",
+          "a2": "Elemental (A2)",
+          "b1": "Intermedio (B1)",
+          "b2": "Intermedio alto (B2)"
+        },
+        "step": {
+          "weekly_goal": "Define tu meta semanal",
+          "book_class": "Reserva una clase en vivo",
+          "attend_class": "Completa tu primera clase",
+          "review_words": "Repasa vocabulario (repetición espaciada)",
+          "practice_lesson": "Termina una lección de práctica",
+          "submit_assignment": "Entrega práctica del maestro"
+        }
+      },
+      "guide": {
+        "title": "Primeros pasos",
+        "subtitle": "Cuatro hábitos que ayudan a mantener el español o el inglés.",
+        "welcomeTitle": "¡Bienvenido a Spanglish!",
+        "welcomeSubtitle": "En pocos minutos puedes reservar una clase y repasar palabras de lecciones reales.",
+        "tip": "Completa estos pasos a tu ritmo. Puedes volver a esta lista desde Inicio.",
+        "start": "Empezar: {step}",
+        "dismiss": "Entendido, ocultar",
+        "step": {
+          "weekly_goal": "Define cuántas clases y lecciones de práctica quieres cada semana",
+          "book_class": "Reserva tu primera clase en vivo",
+          "attend_class": "Entra a clase y conoce a tu maestro",
+          "review_words": "Repasa palabras con repetición espaciada"
+        },
+        "stepShort": {
+          "weekly_goal": "meta semanal",
+          "book_class": "reservar clase",
+          "attend_class": "tu primera clase",
+          "review_words": "repaso de vocabulario"
+        }
+      },
+      "certificate": {
+        "title": "Certificado de aprendizaje",
+        "description": "Certificado imprimible basado en tu actividad real.",
+        "issuer": "Spanglish Academy",
+        "heading": "Certificado de aprendizaje",
+        "body": "Ha alcanzado el nivel {level} con {classes, plural, one {# clase completada} other {# clases completadas}}, {hours} horas en clases en vivo y {words} palabras aprendidas en repaso.",
+        "generated": "Emitido el {date}",
+        "print": "Imprimir certificado"
       },
       "credits": {
         "title": "Mis créditos",
@@ -1599,6 +1695,7 @@
     },
     "ai": {
       "notConfigured": "La práctica con IA aún no está activada en la academia.",
+      "notConfiguredLiveKit": "Hablar con Luna (LiveKit) necesita LiveKit y el agente de voz Luna. Configura LIVEKIT_* y LUNA_VOICE_AGENT_NAME, y ejecuta el agente Luna (ver agent/README.md).",
       "intro": "Elige una escena y escríbele a Luna en español. Te corrige con un 💡 cuando te equivocas.",
       "noneLeft": {
         "speak": "Ya usaste tus prácticas de voz de hoy. ¡Vuelve mañana!",
@@ -1635,7 +1732,8 @@
         "voice_too_short": "Responde al menos 2 preguntas para recibir tu informe.",
         "no_credits": "Ya usaste tus conversaciones gratis. Compra créditos de IA para seguir practicando.",
         "busy": "Luna todavía está respondiendo tu último mensaje. Espera un momento.",
-        "rate_limited": "Vas un poco rápido. Espera un minuto e inténtalo de nuevo."
+        "rate_limited": "Vas un poco rápido. Espera un minuto e inténtalo de nuevo.",
+        "livekit_not_configured": "La voz por LiveKit aún no está configurada."
       },
       "paused": "En pausa",
       "spent": "Sin tokens",
@@ -1646,6 +1744,7 @@
       "reportPending": "Informe pendiente",
       "luna": {
         "cardTitle": "Practica hablando con Luna",
+        "cardTitleLiveKit": "Practica hablando con Luna (LiveKit)",
         "cardText": "Elige un tema y conversa en voz alta con Luna: ella te habla, tú respondes con el micrófono. Luna sigue tus ideas, te pide lo que falta y al final te da un informe; las palabras nuevas van a tu vocabulario.",
         "start": "Empezar a hablar",
         "leave": "Salir por ahora",
@@ -1663,7 +1762,8 @@
           "paused": "En pausa.",
           "hearing": "Te escucho… haz una pausa cuando termines.",
           "missed": "No te escuché bien. Inténtalo de nuevo.",
-          "waiting": "Un momento…"
+          "waiting": "Un momento…",
+          "waitingAgent": "Esperando a que Luna entre a la sala de voz…"
         },
         "voice": "Voz de Luna",
         "noMic": "Tu navegador no permite hablar con Luna. Ábrelo en Chrome, Edge o Safari.",
@@ -1690,6 +1790,7 @@
         "customLabel": "¿De qué quieres hablar?",
         "customPlaceholder": "Ej.: Mi deporte favorito",
         "gate": "Aquí todo es hablado: Luna te habla y tú le respondes con el micrófono. Tu navegador te pedirá permiso para usarlo.",
+        "gateLivekit": "Todo es hablado: la voz de Luna llega por LiveKit (Daniela) y tus respuestas van por el micrófono a la misma sala. Permite el micrófono cuando te lo pida.",
         "allowAndStart": "Permitir micrófono y empezar",
         "doneTalking": "Ya terminé",
         "tryAgain": "Volver a escuchar",
@@ -1697,6 +1798,14 @@
         "pause": "Pausar",
         "resume": "Continuar",
         "voiceSettings": "Voz y velocidad",
+        "speedSettings": "Velocidad al hablar",
+        "livekitVoiceDaniela": "Luna habla con Daniela (español mexicano) por LiveKit.",
+        "livekitConnecting": "Conectando con LiveKit para la voz de Luna…",
+        "livekitAgentMissing": "El agente de voz Luna no entró al room. En agent/ ejecuta pnpm dev:luna (no pnpm dev del aula) y confirma LUNA_VOICE_AGENT_NAME=spanglish-luna-voice en app y agent.",
+        "livekitWaitingAgent": "Conectando la voz de Luna… en cuanto entre empezamos.",
+        "livekitAgentReady": "Voz de Luna conectada",
+        "livekitNotReady": "La voz de Luna no está lista. Ejecuta el agente Luna (pnpm agent:dev:luna) y revisa LiveKit.",
+        "livekitError": "No se pudo conectar a LiveKit para la voz de Luna. Recarga la página.",
         "voiceAuto": "Automática (Marta, Guatemala, si está disponible)",
         "voiceHelp": "Son las voces en español de tu dispositivo; Edge suele tener las más naturales.",
         "noVoices": "Tu dispositivo no tiene voces en español instaladas.",
@@ -1724,6 +1833,10 @@
         "speak": {
           "title": "Habla con Luna 🎙️",
           "subtitle": "Practica tu español en voz alta con Luna y recibe un informe al final."
+        },
+        "speakLivekit": {
+          "title": "Habla con Luna (LiveKit) 🎙️",
+          "subtitle": "La misma práctica que Habla con Luna, pero Luna habla por LiveKit (Daniela, es-MX)."
         },
         "chat": {
           "title": "Chatea con Luna 💬",
@@ -1766,6 +1879,7 @@
           "active": "No tienes prácticas en curso."
         },
         "tagline": "Tu compañera para conversar en español. Te escucha, sigue tus ideas y te ayuda cuando te trabas.",
+        "taglineLiveKit": "La misma práctica con Luna, con la voz Daniela por LiveKit mientras tú respondes con el micrófono.",
         "how": {
           "pick": {
             "title": "Elige un tema",

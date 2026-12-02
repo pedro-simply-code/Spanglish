@@ -9,9 +9,10 @@ import { useTranslations } from "next-intl";
 
 type ChatMsgSentProps = {
   onSend: (message: string) => void;
+  disabled?: boolean;
 };
 
-export function ChatMsgSent({ onSend }: ChatMsgSentProps) {
+export function ChatMsgSent({ onSend, disabled }: ChatMsgSentProps) {
   const t = useTranslations("apps");
   const [msg, setMsg] = useState("");
 
@@ -47,7 +48,7 @@ export function ChatMsgSent({ onSend }: ChatMsgSentProps) {
           type="submit"
           aria-label={t("chat.composer.send")}
           color="primary"
-          disabled={!msg}
+          disabled={!msg || disabled}
         >
           <IconSend stroke={1.5} size={20} />
         </IconButton>

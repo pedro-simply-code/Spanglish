@@ -16,7 +16,6 @@ import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
@@ -43,6 +42,10 @@ import {
 } from "@/features/auth";
 import type { AuthSession, EditableProfile, RoleCode } from "@/features/auth";
 import { getAccountAvatarUrl } from "@/lib/account-avatar";
+import {
+  NotificationSettings,
+  type NotificationPreferences,
+} from "@/features/settings/components/notification-settings";
 
 /** Converts a permission identifier such as `classes:view-own` into a catalog key. */
 function permissionKey(permission: string) {
@@ -62,7 +65,12 @@ type SettingsOverviewProps = {
   hasPassword: boolean;
   profile: EditableProfile;
   /** Opens a tab directly, e.g. from `/settings?tab=security`. */
-  initialTab?: "security";
+  initialTab?: "security" | "notifications";
+  notificationPreferences: NotificationPreferences;
+  /** Whether SMTP/Postmark can send external mail (peer-mail copy toggle). */
+  emailDeliveryConfigured: boolean;
+  /** Web Push public key; null while push is not set up. */
+  pushPublicKey: string | null;
 };
 
 const securityTab = 4;
@@ -72,37 +80,18 @@ export function SettingsOverview({
   hasPassword,
   profile,
   initialTab,
+  notificationPreferences,
+  emailDeliveryConfigured,
+  pushPublicKey,
 }: SettingsOverviewProps) {
   const t = useTranslations("shell");
   const dynamicT = t as (key: string, values?: Record<string, string | number>) => string;
-  const [tab, setTab] = useState(initialTab === "security" ? securityTab : 0);
+  const [tab, setTab] = useState(initialTab === "security" ? securityTab : initialTab === "notifications" ? 1 : 0);
   const [pending, startTransition] = useTransition();
-  const [notifications, setNotifications] = useState<Record<string, boolean>>({
-    daily: true,
-    weekly: true,
-    achievements: false,
-  });
   const accountAvatarUrl = getAccountAvatarUrl(actor.userId, actor.image);
 
   const grantedPermissions = getPermissions(actor.roles);
 
-  const notificationOptions = [
-    {
-      id: "daily",
-      title: t("settings.notifications.daily.title"),
-      description: t("settings.notifications.daily.description"),
-    },
-    {
-      id: "weekly",
-      title: t("settings.notifications.weekly.title"),
-      description: t("settings.notifications.weekly.description"),
-    },
-    {
-      id: "achievements",
-      title: t("settings.notifications.achievements.title"),
-      description: t("settings.notifications.achievements.description"),
-    },
-  ];
 
   const switchDashboard = (role: RoleCode) => {
     startTransition(() => {
@@ -198,34 +187,11 @@ export function SettingsOverview({
           ) : null}
 
           {tab === 1 ? (
-            <Stack divider={<Divider />} spacing={3}>
-              {notificationOptions.map((option) => (
-                <Stack
-                  key={option.id}
-                  direction="row"
-                  spacing={2}
-                  alignItems="center"
-                  justifyContent="space-between"
-                >
-                  <Box>
-                    <Typography variant="h6">{option.title}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {option.description}
-                    </Typography>
-                  </Box>
-                  <Switch
-                    checked={notifications[option.id]}
-                    onChange={(event) =>
-                      setNotifications((current) => ({
-                        ...current,
-                        [option.id]: event.target.checked,
-                      }))
-                    }
-                    inputProps={{ "aria-label": option.title }}
-                  />
-                </Stack>
-              ))}
-            </Stack>
+            <NotificationSettings
+              preferences={notificationPreferences}
+              emailDeliveryConfigured={emailDeliveryConfigured}
+              pushPublicKey={pushPublicKey}
+            />
           ) : null}
 
           {tab === 2 ? (

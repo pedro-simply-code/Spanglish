@@ -115,7 +115,10 @@ async function ClassRoomContent({ params, searchParams }: ClassRoomPageProps) {
 
   const policy = getClassPolicy();
   const now = appNow();
-  const join = getJoinState(item, now, policy);
+  const isAssignedTeacher = Boolean(actor && isAssignedClassTeacher(actor, item));
+  const join = getJoinState(item, now, policy, undefined, {
+    isAssignedTeacher,
+  });
 
   const canModerate = Boolean(actor && canModerateClassroom(actor, item));
   const staffAudience = Boolean(actor && isStaffClassAudience(actor, item));
@@ -135,7 +138,6 @@ async function ClassRoomContent({ params, searchParams }: ClassRoomPageProps) {
     viewerId = `guest-staff-${actor.userId}`;
     viewerName = actor.name;
   }
-  const isAssignedTeacher = Boolean(actor && isAssignedClassTeacher(actor, item));
   const requireTeacherStart = env.CLASS_TEACHER_STARTS_SESSION;
   const canEndLiveSession = Boolean(isAssignedTeacher && requireTeacherStart);
   // The teacher (and staff) go in once the class is started; students also
@@ -221,6 +223,7 @@ async function ClassRoomContent({ params, searchParams }: ClassRoomPageProps) {
       liveSessionEnded={liveSessionEnded}
       liveSessionActive={liveSessionActive}
       canEndLiveSession={canEndLiveSession}
+      isAssignedTeacher={isAssignedTeacher}
     />
   );
 }

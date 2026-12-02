@@ -10,6 +10,7 @@ import {
   startAiConversation,
 } from "@/server/ai/conversations";
 import { translateConversation } from "@/server/ai/translate";
+import { createLunaLiveKitSession } from "@/server/ai/luna-livekit";
 import { finishVoicePractice, startVoicePractice } from "@/server/ai/voice-practice";
 
 export type AiActionResult = {
@@ -80,8 +81,31 @@ export async function startVoicePracticeAction(input: {
   const result = await startVoicePractice(actor, { ...input, locale });
   if (!result.ok) return { ok: false, message: await errorMessage(result.error) };
   revalidatePath("/speak");
+  revalidatePath("/speak-livekit");
   revalidatePath("/chat");
   return { ok: true, message: "", id: result.data.id };
+}
+
+export async function prepareLunaLiveKitSessionAction(conversationId: string): Promise<
+  | { ok: true; serverUrl: string; token: string; roomName: string }
+  | { ok: false; message: string }
+> {
+  const actor = await getActorWithPermission("ai:practice");
+  if (!actor) return { ok: false, message: await errorMessage("forbidden") };
+  const result = await createLunaLiveKitSession(
+    { userId: actor.userId, displayName: actor.name },
+    conversationId,
+  );
+  if (!result.ok) {
+    const key = result.error === "livekit" ? "livekit_not_configured" : "invalid";
+    return { ok: false, message: await errorMessage(key) };
+  }
+  return {
+    ok: true,
+    serverUrl: result.data.serverUrl,
+    token: result.data.token,
+    roomName: result.data.roomName,
+  };
 }
 
 /** Ends Luna's voice practice and writes the report (also retries a failed report). */
@@ -95,6 +119,7 @@ export async function finishVoicePracticeAction(conversationId: string): Promise
     return { ok: false, message: await errorMessage(key) };
   }
   revalidatePath("/speak");
+  revalidatePath("/speak-livekit");
   revalidatePath("/chat");
   return { ok: true, message: "", reply: result.data.closing, finished: true };
 }

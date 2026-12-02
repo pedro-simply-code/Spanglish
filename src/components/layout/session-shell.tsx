@@ -3,6 +3,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { LocaleProvider } from "@/i18n/locale-provider";
 import { getDashboardOptions } from "@/lib/auth-roles";
 import { getActorAllowIncompleteProfile } from "@/server/auth/session";
+import { env } from "@/env";
 import { countUnreadInbox, listInboxNotificationFeed } from "@/server/messages/mailbox";
 
 /**
@@ -32,6 +33,7 @@ export async function SessionShell({
         dashboardOptions={getDashboardOptions(actor.roles)}
         inboxNotifications={inboxNotifications}
         unreadInboxCount={unreadInboxCount}
+        studentAiChatNav={env.STUDENT_AI_CHAT_NAV}
       >
         {children}
       </AppShell>

@@ -14,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), description: t("subtitle") };
 }
 
-type PageProps = { searchParams: Promise<{ tab?: string | string[]; c?: string | string[] }> };
+type PageProps = {
+  searchParams: Promise<{ tab?: string | string[]; c?: string | string[]; review?: string | string[] }>;
+};
 
 export default function Page({ searchParams }: PageProps) {
   return (
@@ -32,7 +34,9 @@ async function HubContent({ searchParams }: PageProps) {
   return (
     <StudentHubPage hub="study" active={tab}>
       {tab === "practice" ? <PracticeSection /> : null}
-      {tab === "vocabulary" ? <VocabularySection /> : null}
+      {tab === "vocabulary" ? (
+        <VocabularySection startReviewOnMount={query.review === "1"} />
+      ) : null}
       {tab === "materials" ? <MaterialsSection /> : null}
     </StudentHubPage>
   );

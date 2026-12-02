@@ -92,6 +92,8 @@ export const env = createEnv({
     CLASSROOM_AGENT_NAME: z.string().min(1).max(60).optional(),
     /** Shared secret the agent sends to /api/agent/transcript (32+ characters). */
     CLASSROOM_AGENT_SECRET: z.string().min(32).optional(),
+    /** Registers the Luna TTS agent (agent/luna-voice-agent.ts) for /speak-livekit. */
+    LUNA_VOICE_AGENT_NAME: z.string().min(1).max(60).optional(),
     /** Claude writes a summary of each class from its transcript when it ends. */
     LESSON_SUMMARY_ENABLED: z.stringbool().default(true),
 
@@ -139,6 +141,10 @@ export const env = createEnv({
     PAYMENT_FEE_FIXED_CENTS: z.coerce.number().int().min(0).max(500).default(30),
     /** Protects /api/cron/* (scheduled jobs send `Authorization: Bearer <CRON_SECRET>`). */
     CRON_SECRET: z.string().min(16).optional(),
+    /** Web Push (phone and desktop notifications). Generate with `pnpm push:keys`; all three or none. */
+    VAPID_PUBLIC_KEY: z.string().min(80).optional(),
+    VAPID_PRIVATE_KEY: z.string().min(40).optional(),
+    VAPID_SUBJECT: z.string().min(6).default("mailto:hello@spanglish.academy"),
 
     // Live classes: student policy
     CLASS_CANCEL_CUTOFF_HOURS: z.coerce.number().int().positive().default(24),
@@ -159,6 +165,10 @@ export const env = createEnv({
       .default(15),
     // Testing only: allow joining the classroom before the usual pre-start window.
     CLASS_RELAX_JOIN_WINDOW: z.stringbool().default(false),
+    /** Auto-cancel and refund when the teacher never opens the room (minutes after start). */
+    CLASS_TEACHER_NO_SHOW_MINUTES: z.coerce.number().int().positive().max(120).default(15),
+    /** Show the Luna /chat link in the student sidebar (AI practice; set false to hide). */
+    STUDENT_AI_CHAT_NAV: z.stringbool().default(true),
     /**
      * Shows the seeded demo accounts on the login page outside development
      * (for example on a staging deploy). Never enable on the public site.
@@ -206,6 +216,7 @@ export const env = createEnv({
     MEETING_TOKEN_TTL_MINUTES: process.env.MEETING_TOKEN_TTL_MINUTES,
     CLASSROOM_AGENT_NAME: process.env.CLASSROOM_AGENT_NAME,
     CLASSROOM_AGENT_SECRET: process.env.CLASSROOM_AGENT_SECRET,
+    LUNA_VOICE_AGENT_NAME: process.env.LUNA_VOICE_AGENT_NAME,
     LESSON_SUMMARY_ENABLED: process.env.LESSON_SUMMARY_ENABLED,
     CLASS_WAITING_ROOM: process.env.CLASS_WAITING_ROOM,
     CLASS_TEACHER_STARTS_SESSION: process.env.CLASS_TEACHER_STARTS_SESSION,
@@ -232,6 +243,9 @@ export const env = createEnv({
     PAYMENT_FEE_PERCENT: process.env.PAYMENT_FEE_PERCENT,
     PAYMENT_FEE_FIXED_CENTS: process.env.PAYMENT_FEE_FIXED_CENTS,
     CRON_SECRET: process.env.CRON_SECRET,
+    VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT,
     AI_PRICE_INPUT_PER_MTOK: process.env.AI_PRICE_INPUT_PER_MTOK,
     AI_PRICE_OUTPUT_PER_MTOK: process.env.AI_PRICE_OUTPUT_PER_MTOK,
     CLASS_CANCEL_CUTOFF_HOURS: process.env.CLASS_CANCEL_CUTOFF_HOURS,
@@ -241,6 +255,8 @@ export const env = createEnv({
     CLASS_JOIN_WINDOW_AFTER_MINUTES:
       process.env.CLASS_JOIN_WINDOW_AFTER_MINUTES,
     CLASS_RELAX_JOIN_WINDOW: process.env.CLASS_RELAX_JOIN_WINDOW,
+    CLASS_TEACHER_NO_SHOW_MINUTES: process.env.CLASS_TEACHER_NO_SHOW_MINUTES,
+    STUDENT_AI_CHAT_NAV: process.env.STUDENT_AI_CHAT_NAV,
     ENABLE_DEMO_ACCOUNTS: process.env.ENABLE_DEMO_ACCOUNTS,
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,

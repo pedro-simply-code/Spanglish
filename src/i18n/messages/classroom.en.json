@@ -112,14 +112,25 @@
       "muteAll": "Mute all",
       "allowMicTooltip": "Let students turn their microphones back on",
       "muteAllTooltip": "Mute every student microphone on the server (teachers stay unmuted)",
-      "stopCloud": "Stop cloud",
+      "stopCloud": "Stop",
       "stopCloudTooltip": "Stop server recording; the MP4 will finish uploading to Backblaze B2",
-      "cloudRec": "Cloud rec",
+      "cloudRec": "Recorder",
       "cloudRecTooltip": "Start full-room recording on LiveKit (saved as MP4 in B2)",
+      "roomRecorder": "Recorder",
+      "roomRecorderTooltip": "Start full-room recording on LiveKit (saved as MP4 in B2)",
+      "stopRecorder": "Stop",
+      "stopRecorderTooltip": "Stop server recording; the MP4 will finish uploading to Backblaze B2",
       "stopRtmp": "Stop RTMP",
       "stopRtmpTooltip": "Stop streaming the class layout to your RTMP URL",
       "rtmp": "RTMP",
       "rtmpTooltip": "Stream the composite class layout to LIVEKIT_RTMP_URL (e.g. YouTube)",
+      "transcribe": "Transcribe",
+      "transcribeOn": "Transcribing",
+      "transcribeTooltip": "Show the live transcript panel for everyone in the class",
+      "transcribeOnTooltip": "Hide the live transcript panel for everyone",
+      "transcribeView": "Transcript",
+      "transcribeViewTooltip": "Open the live transcript panel",
+      "transcribeNeedsAgent": "Live transcription is not set up on this server (CLASSROOM_AGENT_NAME and CLASSROOM_AGENT_SECRET).",
       "shareAsk": "Share ask",
       "shareAskTooltip": "Students waiting for permission to share their screen",
       "recAsk": "Rec ask",
@@ -215,7 +226,10 @@
       "chatEmpty": "Message cannot be empty.",
       "chatTooLong": "Message is too long (max 4000 characters).",
       "sent": "Sent",
-      "chatSaveFailed": "Could not save chat message."
+      "chatSaveFailed": "Could not save chat message.",
+      "transcriberRequested": "Live transcriber requested for this class.",
+      "transcriberReleased": "Live transcriber disconnected.",
+      "transcriberNotJoined": "The transcriber has not joined yet. For local development, run the classroom agent in a second terminal (`cd agent`, then `pnpm dev`). Keep your microphone unmuted while you speak."
     },
     "egress": {
       "configureAll": "Configure LiveKit and B2 for cloud composite recording.",
@@ -288,7 +302,8 @@
       "active": "Transcribing live (Spanish and English)",
       "waitingAgent": "The live transcript starts when the transcriber joins the class.",
       "empty": "Waiting for someone to speak…",
-      "emptyWaiting": "Nothing transcribed yet."
+      "emptyWaiting": "Nothing transcribed yet.",
+      "micOffHint": "Unmute your microphone so the transcriber can hear you."
     }
   }
 }

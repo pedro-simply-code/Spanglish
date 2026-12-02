@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -49,10 +49,12 @@ type VocabularyOverviewProps = {
   words: StudentWord[];
   /** Server time when the page was rendered (decides which words are due). */
   now: string;
+  /** Open the due-word review queue on first paint (`?review=1`). */
+  startReviewOnMount?: boolean;
 };
 
 /** The student's word list: words from classes plus their own, with spaced review. */
-export function VocabularyOverview({ words, now }: VocabularyOverviewProps) {
+export function VocabularyOverview({ words, now, startReviewOnMount = false }: VocabularyOverviewProps) {
   const t = useTranslations("student.learn.vocabulary");
   const router = useRouter();
   const { showError, showSuccess } = useAppToast();
@@ -66,6 +68,11 @@ export function VocabularyOverview({ words, now }: VocabularyOverviewProps) {
 
   const nowMs = Date.parse(now);
   const due = useMemo(() => words.filter((word) => Date.parse(word.dueAt) <= nowMs), [words, nowMs]);
+  useEffect(() => {
+    if (!startReviewOnMount || due.length === 0 || reviewing) return;
+    const timer = window.setTimeout(() => setReviewing(due), 0);
+    return () => window.clearTimeout(timer);
+  }, [startReviewOnMount, due, reviewing]);
   const learned = words.filter((word) => word.box >= LEARNED_BOX).length;
 
   const filtered = useMemo(() => {

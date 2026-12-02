@@ -288,13 +288,18 @@ function SubmissionGrader({
                     </Typography>
                   </Stack>
                 ) : (
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ whiteSpace: "pre-wrap", mt: 0.5 }}
-                  >
-                    {answer?.answer || "—"}
-                  </Typography>
+                  <Stack spacing={1} mt={0.5}>
+                    {answer?.audioKey ? (
+                      <audio
+                        controls
+                        src={`/api/assignment-audio?key=${encodeURIComponent(answer.audioKey)}`}
+                        style={{ maxWidth: 320 }}
+                      />
+                    ) : null}
+                    <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "pre-wrap" }}>
+                      {answer?.answer || (answer?.audioKey ? "" : "—")}
+                    </Typography>
+                  </Stack>
                 )}
               </Grid>
               <Grid size={{ xs: 12, md: 3 }}>

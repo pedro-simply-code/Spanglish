@@ -61,7 +61,8 @@ function imageMessage(
 export function createChats(t: AppsTranslator): Chat[] {
   return [
     {
-      id: 1,
+      id: "1",
+      peerEmail: "demo@spanglish.academy",
       name: "James Johnson",
       status: "online",
       thumb: "/images/profile/user-10.jpg",
@@ -108,7 +109,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 2,
+      id: "2",
+      peerEmail: "demo@spanglish.academy",
       name: "Maria Hernandez",
       status: "away",
       thumb: "/images/profile/user-9.jpg",
@@ -149,7 +151,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 3,
+      id: "3",
+      peerEmail: "demo@spanglish.academy",
       name: "David Smith",
       status: "busy",
       thumb: "/images/profile/user-3.jpg",
@@ -184,7 +187,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 4,
+      id: "4",
+      peerEmail: "demo@spanglish.academy",
       name: "Maria Rodriguez",
       status: "offline",
       thumb: "/images/profile/user-2.jpg",
@@ -225,7 +229,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 5,
+      id: "5",
+      peerEmail: "demo@spanglish.academy",
       name: "Robert Smith",
       status: "online",
       thumb: "/images/profile/user-5.jpg",
@@ -272,7 +277,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 6,
+      id: "6",
+      peerEmail: "demo@spanglish.academy",
       name: "Joseph Sarah",
       status: "busy",
       thumb: "/images/profile/user-10.jpg",
@@ -307,7 +313,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 7,
+      id: "7",
+      peerEmail: "demo@spanglish.academy",
       name: "Thomas Smith",
       status: "away",
       thumb: "/images/profile/user-8.jpg",
@@ -342,7 +349,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 8,
+      id: "8",
+      peerEmail: "demo@spanglish.academy",
       name: "David Elizabeth",
       status: "offline",
       thumb: "/images/profile/user-3.jpg",
@@ -377,7 +385,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 9,
+      id: "9",
+      peerEmail: "demo@spanglish.academy",
       name: "Charles Martha",
       status: "online",
       thumb: "/images/profile/user-4.jpg",
@@ -412,7 +421,8 @@ export function createChats(t: AppsTranslator): Chat[] {
       ],
     },
     {
-      id: 10,
+      id: "10",
+      peerEmail: "demo@spanglish.academy",
       name: "Samuel Eliza",
       status: "online",
       thumb: "/images/profile/user-5.jpg",

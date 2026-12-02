@@ -24,7 +24,11 @@
       "breadcrumb": {
         "title": "Academy email",
         "subtitleUnread": "{count} unread in your inbox — messages also go to the recipient’s real email when delivery is configured.",
-        "subtitleDefault": "Send and read messages inside Spanglish only — each account's inbox in the app, not external Gmail."
+        "subtitleDefault": "Send and read messages inside Spanglish only — each account's inbox in the app, not external Gmail.",
+        "subtitleClassThread": "Messages linked to this class only."
+      },
+      "classThread": {
+        "clear": "Show all messages"
       },
       "roles": {
         "student": "Student",
@@ -43,8 +47,18 @@
         "inbox": "Inbox",
         "sent": "Sent",
         "trash": "Trash",
+        "draft": "Drafts",
         "starred": "Starred",
         "important": "Important"
+      },
+      "drafts": {
+        "empty": "No drafts saved yet.",
+        "untitled": "(No subject)",
+        "save": "Save draft",
+        "saved": "Draft saved.",
+        "saveFailed": "Could not save the draft.",
+        "delete": "Delete draft",
+        "deleteAria": "Delete this draft"
       },
       "search": {
         "openFilters": "Open email filters",
@@ -56,13 +70,36 @@
         "title": "Compose Mail",
         "notice": "Delivered only to the recipient’s Spanglish inbox (Email in the app), not Gmail or external mail.",
         "to": "To (academy email)",
-        "toPlaceholder": "Search name or email in the academy",
+        "toMany": "To (one or more academy emails)",
+        "toPlaceholder": "Search name or email, then Enter",
+        "classTeachers": "Teachers you have had class with — click to add",
+        "classStudents": "Students you have taught — click to add",
+        "classContacts": "People you have had class with — click to add",
         "recipientUnknown": "No academy account matches this email.",
         "recipientBounced": "Account found (external mail bounced — Spanglish inbox still works in the app).",
         "recipientHint": "Type a name or email to search all roles in the academy.",
+        "recipientHintMany": "Add recipients with the chips above, search, or pick from the list. Each person gets their own copy in Spanglish inbox.",
+        "recipientCount": "{count, plural, one {# recipient selected} other {# recipients selected}}",
         "subject": "Subject",
         "message": "Message",
         "messagePlaceholder": "Write a message",
+        "editorBold": "Bold",
+        "editorItalic": "Italic",
+        "editorUnderline": "Underline",
+        "editorH1": "Heading 1",
+        "editorH2": "Heading 2",
+        "editorH3": "Heading 3",
+        "editorBullets": "Bullet list",
+        "editorNumbers": "Numbered list",
+        "editorLink": "Insert link",
+        "editorLinkPrompt": "Link URL",
+        "attachFiles": "Attach files",
+        "attachmentsUploading": "Uploading…",
+        "attachmentsHelp": "PDF, Word, Excel, PowerPoint, images, text, or ZIP — up to 10 MB each, 5 files max.",
+        "attachmentsMissing": "Choose a file first.",
+        "attachmentsTooLarge": "That file is too large (max 10 MB).",
+        "attachmentsUnsupported": "That file type is not supported.",
+        "attachmentsMax": "You can attach up to 5 files per message.",
         "subjectFor": "Spanglish — message for {name}",
         "greeting": "Hi {name},\n\n\n",
         "replySubject": "Re: {subject}",
@@ -70,7 +107,19 @@
       },
       "list": {
         "empty": "No messages in this folder yet.",
-        "selectEmail": "Select email from {from}"
+        "selectEmail": "Select email from {from}",
+        "threadCount": "{count} in thread"
+      },
+      "bulk": {
+        "title": "{count} selected",
+        "hint": "Apply an action to every selected conversation.",
+        "inboxOnlyHint": "Delete applies to all selected. Star and important apply only to inbox items.",
+        "clearSelection": "Clear selection",
+        "deleteAll": "Delete {count}",
+        "starAll": "Star all",
+        "unstarAll": "Unstar all",
+        "markImportant": "Mark all important",
+        "markNotImportant": "Mark all not important"
       },
       "content": {
         "emptyTitle": "Please Select a Mail",
@@ -88,7 +137,11 @@
         "attachments": "Attachments ({count})",
         "reply": "Reply",
         "forward": "Forward",
-        "replyPlaceholder": "Type here..."
+        "downloadAttachment": "Open in new tab",
+        "replyPlaceholder": "Type here...",
+        "threadTitle": "Conversation",
+        "threadCount": "{count} messages",
+        "youSent": "You"
       },
       "prefix": {
         "to": "To: {name}",
@@ -99,16 +152,29 @@
         "subjectRequired": "Subject is required.",
         "bodyRequired": "Message body is required.",
         "recipientNotFound": "No academy account with that email.",
-        "selfMessage": "You cannot message yourself."
+        "selfMessage": "You cannot message yourself.",
+        "invalidAttachment": "One or more attachments could not be verified.",
+        "threadNotFound": "That conversation could not be found."
       },
       "success": {
-        "delivered": "Message delivered to their Spanglish inbox (Email in the app)."
+        "delivered": "Message sent.",
+        "deliveredMany": "Message sent to {count} people."
       }
     },
     "chat": {
+      "demoNotice": "Demo messenger only — messages are not saved. Use Email in the sidebar for real academy mail.",
+      "liveNotice": "Messages are saved to your academy inbox. People you share a class with appear here; you also get email or push when delivery is configured.",
+      "emptyContacts": "No contacts yet — book or attend a class to message your teacher or students.",
+      "defaultSubject": "Chat message",
       "breadcrumb": {
-        "title": "Chat app",
-        "subtitle": "Messenger"
+        "title": "Academy chat",
+        "subtitle": "Messenger",
+        "subtitleLive": "Quick messages with teachers and classmates from your live classes."
+      },
+      "errors": {
+        "emptyMessage": "Write a message first.",
+        "notAllowed": "You can only chat with people from your classes.",
+        "sendFailed": "Could not send the message."
       },
       "status": {
         "online": "online",

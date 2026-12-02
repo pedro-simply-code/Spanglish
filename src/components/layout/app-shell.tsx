@@ -17,6 +17,7 @@ type AppShellProps = {
   dashboardOptions: readonly DashboardOption[];
   inboxNotifications: InboxNotificationItem[];
   unreadInboxCount: number;
+  studentAiChatNav: boolean;
   children: React.ReactNode;
 };
 
@@ -25,6 +26,7 @@ export function AppShell({
   dashboardOptions,
   inboxNotifications,
   unreadInboxCount,
+  studentAiChatNav,
   children,
 }: AppShellProps) {
   const t = useTranslations("shell");
@@ -49,6 +51,7 @@ export function AppShell({
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        studentAiChatNav={studentAiChatNav}
       />
       <Box
         sx={{

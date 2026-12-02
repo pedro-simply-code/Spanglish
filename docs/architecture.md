@@ -48,6 +48,8 @@ Admin and dashboard tables use **10 items per page** (`src/lib/pagination.ts`). 
 
 ## Product docs
 
+- [Product roadmap](./product-roadmap.md): backlog by area (live classes, comms,
+  ops, monetization, technical quality) and what is already in the repo.
 - [Roles and permissions](./roles-and-permissions.md): role model, cumulative
   permissions, one visible dashboard, dashboard switcher, demo accounts.
 - [Live classes](./live-classes.md): status model, routes, cancel/reschedule

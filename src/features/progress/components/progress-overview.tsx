@@ -149,6 +149,20 @@ export function ProgressOverview({ insights, timeZone }: ProgressOverviewProps) 
 
         <Grid size={{ xs: 12, lg: 4 }}>
           <Stack spacing={3}>
+            <SectionCard padding="15px" title={t("reportsTitle")} subtitle={t("reportsSubtitle")}>
+              <Stack spacing={1} alignItems="flex-start">
+                <LinkButton href="/progress/export" size="small" variant="outlined">
+                  {t("exportReport")}
+                </LinkButton>
+                <LinkButton href="/progress/certificate" size="small" variant="outlined">
+                  {t("certificate")}
+                </LinkButton>
+                <LinkButton href="/home" size="small" variant="text">
+                  {t("learningPath")}
+                </LinkButton>
+              </Stack>
+            </SectionCard>
+
             <SectionCard padding="15px" title={t("wordsTitle")} subtitle={t("wordsSubtitle")}>
               <Stack spacing={2}>
                 <Box>
@@ -167,9 +181,19 @@ export function ProgressOverview({ insights, timeZone }: ProgressOverviewProps) 
                 <Typography variant="body2" color="text.secondary">
                   {t("due", { count: insights.wordsDue })}
                 </Typography>
-                <LinkButton href="/study?tab=vocabulary" size="small" variant="outlined" sx={{ alignSelf: "flex-start" }}>
-                  {t("goVocabulary")}
-                </LinkButton>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                  <LinkButton
+                    href="/study?tab=vocabulary&review=1"
+                    size="small"
+                    variant="outlined"
+                    sx={{ alignSelf: "flex-start" }}
+                  >
+                    {t("reviewDue")}
+                  </LinkButton>
+                  <LinkButton href="/study?tab=vocabulary" size="small" variant="text" sx={{ alignSelf: "flex-start" }}>
+                    {t("goVocabulary")}
+                  </LinkButton>
+                </Stack>
               </Stack>
             </SectionCard>
 

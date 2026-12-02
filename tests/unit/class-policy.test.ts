@@ -71,16 +71,25 @@ describe("decideClassChange (24-hour rule)", () => {
 });
 
 describe("getJoinState", () => {
-  it("opens 15 minutes before and closes 15 minutes after the start", () => {
+  it("opens before the start and stays open through the scheduled class", () => {
     expect(getJoinState(liveClass(1), now).status).toBe("too-early");
     expect(getJoinState(liveClass(0.2), now).canJoin).toBe(true);
     expect(getJoinState(liveClass(-0.2), now).canJoin).toBe(true);
-    expect(getJoinState(liveClass(-0.5), now).status).toBe("closed");
+    expect(getJoinState(liveClass(-0.5), now).canJoin).toBe(true);
     expect(getJoinState(liveClass(-2), now).status).toBe("unavailable");
   });
 
   it("the relaxed testing window lets people in early", () => {
     expect(getJoinState(liveClass(3), now, { ...defaultClassPolicy, relaxJoinWindow: true }).canJoin).toBe(true);
+  });
+
+  it("the assigned teacher can join before the student window opens", () => {
+    expect(getJoinState(liveClass(1), now).status).toBe("too-early");
+    expect(
+      getJoinState(liveClass(1), now, defaultClassPolicy, undefined, {
+        isAssignedTeacher: true,
+      }).canJoin,
+    ).toBe(true);
   });
 });
 

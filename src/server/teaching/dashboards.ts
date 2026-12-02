@@ -13,7 +13,7 @@ import {
 } from "@/server/db/schema";
 import { stripeEnabled } from "@/server/payments/stripe";
 import {
-  accrueEarnings,
+  accrueEarningsIfStale,
   getPayoutSettings,
   startOfMonth,
 } from "@/server/teaching/earnings";
@@ -37,7 +37,7 @@ export type TeacherDashboardExtras = {
 
 export async function getTeacherDashboardExtras(teacherId: string): Promise<TeacherDashboardExtras> {
   await connection();
-  await accrueEarnings();
+  await accrueEarningsIfStale();
   const [statsMap, money, recentRatings, payoutSettings] = await Promise.all([
     getTeacherStats([teacherId]),
     db

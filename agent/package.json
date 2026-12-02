@@ -5,7 +5,9 @@
   "description": "LiveKit agent that transcribes Spanglish classes live (Deepgram Nova-3 via LiveKit Inference).",
   "scripts": {
     "dev": "node --env-file=.env classroom-agent.ts dev",
+    "dev:luna": "node --env-file=.env luna-voice-agent.ts dev",
     "start": "node classroom-agent.ts start",
+    "start:luna": "node luna-voice-agent.ts start",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

@@ -8,11 +8,13 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Typography from "@mui/material/Typography";
-import { IconAlertCircle, IconMail, IconSend, IconStar, IconTrash } from "@tabler/icons-react";
+import { IconFileText, IconFlag, IconMail, IconSend, IconStar, IconTrash } from "@tabler/icons-react";
+import type { MessageDraftRow } from "@/server/messages/drafts";
 import { useTranslations } from "next-intl";
 import { Scrollbar } from "@/components/custom-scroll/scrollbar";
 import { EmailCompose, type EmailComposeInitial } from "@/features/email/components/email-compose";
 import type { EmailFilterId } from "@/features/email/types";
+import type { AcademyMessageAttachmentMeta } from "@/server/db/schema";
 
 type FilterIcon = ComponentType<{ size?: number | string; stroke?: number | string }>;
 
@@ -32,8 +34,23 @@ type EmailFilterProps = {
   composeInitial?: EmailComposeInitial | null;
   composeOpen?: boolean;
   composeDraft?: EmailComposeInitial | null;
-  onSend?: (input: { toEmail: string; subject: string; body: string }) => void;
+  composeDraftId?: string | null;
+  composeSessionId?: string | null;
+  onSend?: (input: {
+    toEmails: string[];
+    subject: string;
+    body: string;
+    attachments?: AcademyMessageAttachmentMeta[];
+    sessionId?: string | null;
+    replyToMessageId?: string | null;
+    draftId?: string | null;
+  }) => void;
   sendPending?: boolean;
+  drafts?: MessageDraftRow[];
+  onOpenDraft?: (draft: MessageDraftRow) => void;
+  onBlankCompose?: () => void;
+  onDraftDeleted?: () => void;
+  onDraftSaved?: () => void;
 };
 
 export function EmailFilter({
@@ -42,29 +59,48 @@ export function EmailFilter({
   composeInitial,
   composeOpen,
   composeDraft,
+  composeDraftId,
+  composeSessionId,
   onSend,
   sendPending,
+  onBlankCompose,
+  onDraftDeleted,
+  onDraftSaved,
 }: EmailFilterProps) {
   const t = useTranslations("apps");
   const filterData: FilterEntry[] = [
     { key: "inbox", name: "inbox", label: t("email.filters.inbox"), icon: IconMail, color: "inherit" },
+    { key: "draft", name: "draft", label: t("email.filters.draft"), icon: IconFileText, color: "inherit" },
     { key: "sent", name: "sent", label: t("email.filters.sent"), icon: IconSend, color: "inherit" },
     { key: "trash", name: "trash", label: t("email.filters.trash"), icon: IconTrash, color: "inherit" },
     { key: "divider-1", divider: true },
     { key: "sort-by", filterbyTitle: t("email.filters.sortBy") },
     { key: "starred", name: "starred", label: t("email.filters.starred"), icon: IconStar, color: "inherit" },
-    { key: "important", name: "important", label: t("email.filters.important"), icon: IconAlertCircle, color: "inherit" },
+    { key: "important", name: "important", label: t("email.filters.important"), icon: IconFlag, color: "inherit" },
   ];
 
   return (
     <>
       <Box>
         <EmailCompose
+          key={[
+            composeOpen ? "open" : "closed",
+            composeInitial?.to ?? "",
+            composeInitial?.subject ?? "",
+            composeDraft?.subject ?? "",
+            composeDraft?.body?.slice(0, 32) ?? "",
+            composeDraftId ?? "",
+          ].join("|")}
           initial={composeInitial}
           openOnMount={composeOpen}
           draft={composeDraft}
+          draftId={composeDraftId}
+          sessionId={composeSessionId}
           onSend={onSend}
           sendPending={sendPending}
+          onBlankCompose={onBlankCompose}
+          onDraftDeleted={onDraftDeleted}
+          onDraftSaved={onDraftSaved}
         />
       </Box>
 

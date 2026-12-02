@@ -13,6 +13,24 @@ export const CAPTION_ATTR_SEGMENT = "lk.segment_id";
 export const CAPTION_ATTR_SPEAKER = "spanglish.speaker";
 export const CAPTION_ATTR_SPEAKER_NAME = "spanglish.speaker_name";
 
+/** Stable id for a caption line (must match agent/classroom-agent.ts uploader ids). */
+export function captionLineId(speakerIdentity: string, segmentId: string) {
+  return `${speakerIdentity}-${segmentId}`.slice(0, 160);
+}
+
+export function normalizeCaptionText(text: string) {
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** Parallel transcribers often differ only by punctuation or a trailing word. */
+export function captionTextsLikelySame(a: string, b: string) {
+  const left = normalizeCaptionText(a);
+  const right = normalizeCaptionText(b);
+  if (!left || !right) return false;
+  if (left === right) return true;
+  return left.includes(right) || right.includes(left);
+}
+
 /** A saved line of the class transcript. */
 export type ClassTranscriptLine = {
   id: string;

@@ -119,7 +119,8 @@
         "twoFactorLockout": "2FA bloqueado tras códigos fallidos",
         "aiCreditsPurchased": "Créditos de IA comprados",
         "aiPackSaved": "Pack de créditos de IA guardado",
-        "accountDeleted": "Cuenta borrada"
+        "accountDeleted": "Cuenta borrada",
+        "financeExported": "Exportación financiera (CSV)"
       },
       "unknownAccount": "Cuenta desconocida"
     },
@@ -1061,7 +1062,13 @@
       },
       "activityTitle": "Actividad reciente",
       "auditLog": "Registro de auditoría",
-      "activityEmpty": "Aún no hay eventos de auditoría."
+      "activityEmpty": "Aún no hay eventos de auditoría.",
+      "export": {
+        "title": "Exportar CSV",
+        "orders": "Pedidos",
+        "teacher-pay": "Pago a maestros",
+        "ai-costs": "Costos de IA"
+      }
     }
   }
 }

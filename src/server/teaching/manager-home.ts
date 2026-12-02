@@ -24,9 +24,10 @@ import {
 } from "@/server/db/schema";
 import { listTeachers } from "@/server/classes/teachers";
 import { countPendingApplications } from "@/server/teaching/applications";
-import { accrueEarnings, getFinanceSummary, startOfMonth } from "@/server/teaching/earnings";
+import { accrueEarningsIfStale, getFinanceSummary, startOfMonth } from "@/server/teaching/earnings";
 import { countPendingMaterials } from "@/server/materials/library";
 import { getTeacherStats } from "@/server/teaching/stats";
+import { studentNoShows, teacherAttendance } from "@/server/teaching/attendance";
 
 /*
  * The coordinator's home: today's classes (and rooms nobody opened), one
@@ -62,7 +63,7 @@ function weekIn(now: Date, timeZone: string) {
 
 export async function getManagerHome(timeZone: string): Promise<ManagerHome> {
   await connection();
-  await accrueEarnings();
+  await accrueEarningsIfStale();
   const now = appNowDate();
   const week = weekIn(now, timeZone);
   const monthStart = startOfMonth(now);
@@ -165,6 +166,7 @@ export async function getManagerHome(timeZone: string): Promise<ManagerHome> {
       .groupBy(classSessions.teacherId),
     studentsSummary(now),
   ]);
+  const attendance = await teacherAttendance(new Date(now.getTime() - 30 * DAY), now);
 
   /* --- Today and this week --- */
   const todayRows = nearbyClasses.filter((row) => {
@@ -212,6 +214,9 @@ export async function getManagerHome(timeZone: string): Promise<ManagerHome> {
       const upcoming = upcomingBy.get(teacher.id) ?? 0;
       const toGrade = Number(gradingBy.get(teacher.id)?.total ?? 0);
       const flags: ManagerTeamRow["flags"] = [];
+      const shows = attendance.get(teacher.id);
+      if (shows?.noShows.length) flags.push("noShow");
+      if (shows && shows.classes >= 3 && (shows.punctualityPct ?? 100) < 80) flags.push("late");
       if (!teacher.hasAvailability) flags.push("noAvailability");
       if (!upcoming) flags.push("noUpcoming");
       if (toGrade) flags.push("toGrade");
@@ -227,6 +232,7 @@ export async function getManagerHome(timeZone: string): Promise<ManagerHome> {
         ratingCount: row.ratingCount,
         upcoming,
         toGrade,
+        punctualityPct: shows?.punctualityPct ?? null,
         flags,
       };
     })
@@ -245,6 +251,21 @@ export async function getManagerHome(timeZone: string): Promise<ManagerHome> {
       teacherName: item.teacherName,
       minutes: Math.floor((now.getTime() - new Date(item.startsAt).getTime()) / MINUTE),
     });
+  }
+  // Teachers who did not show up in the last 7 days: the student needs an answer.
+  for (const teacher of teachers) {
+    for (const missed of attendance.get(teacher.id)?.noShows ?? []) {
+      if (now.getTime() - new Date(missed.startsAt).getTime() > 7 * DAY) continue;
+      pending.push({
+        kind: "teacherNoShow",
+        id: `noshow-${missed.id}`,
+        href: `/classes/${missed.id}`,
+        severity: "high",
+        topic: missed.topic,
+        teacherName: teacher.name,
+        startsAt: missed.startsAt,
+      });
+    }
   }
   if (applications) {
     pending.push({ kind: "applications", id: "applications", href: "/manager/applications", severity: "high", count: applications });
@@ -380,7 +401,9 @@ export async function studentsSummary(now: Date): Promise<ManagerStudentsSummary
   `);
   const row = rowsOf<Record<string, number | string>>(result)[0] ?? {};
   const n = (key: string) => Number(row[key] ?? 0);
+  const missed = await studentNoShows(monthAgo, now);
   return {
+    noShows30: missed.missed,
     total: n("total"),
     newThisWeek: n("new_week"),
     active30: n("active30"),

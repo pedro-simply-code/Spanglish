@@ -6,6 +6,8 @@ export type AcademyContactInput = {
   fromName?: string;
   /** Short reason shown in the subject line. */
   topic?: string;
+  /** Links the message to a class thread in email. */
+  sessionId?: string;
 };
 
 export function buildAcademyComposeUrl(input: AcademyContactInput): string {
@@ -20,5 +22,11 @@ export function buildAcademyComposeUrl(input: AcademyContactInput): string {
     subject,
     body,
   });
+  if (input.sessionId) params.set("session", input.sessionId);
   return `/apps/email?${params.toString()}`;
+}
+
+/** All academy messages tied to one class session. */
+export function buildClassThreadUrl(sessionId: string): string {
+  return `/apps/email?session=${encodeURIComponent(sessionId)}`;
 }

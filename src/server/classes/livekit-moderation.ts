@@ -3,18 +3,30 @@ import { getTranslations } from "next-intl/server";
 import { isStaffGuestIdentity } from "@/lib/classroom-identities";
 import { getRoomServiceClient } from "@/server/classes/livekit-api";
 
-export async function muteAllRemoteTracks(roomName: string) {
+/** ParticipantInfo.Kind.AGENT */
+const PARTICIPANT_KIND_AGENT = 4;
+
+type MuteAllOptions = {
+  /** Never mute these identities (e.g. the class teacher). */
+  skipIdentities?: Iterable<string>;
+};
+
+export async function muteAllRemoteTracks(roomName: string, options: MuteAllOptions = {}) {
   const t = await getTranslations("classroom");
   const client = getRoomServiceClient();
   if (!client) {
     return { ok: false as const, message: t("moderation.apiNotConfigured") };
   }
 
+  const skip = new Set(options.skipIdentities ?? []);
   const participants = await client.listParticipants(roomName);
-  let muted = 0;
+  const muteJobs: Promise<unknown>[] = [];
 
   for (const participant of participants) {
-    if (isStaffGuestIdentity(participant.identity)) {
+    if (skip.has(participant.identity) || isStaffGuestIdentity(participant.identity)) {
+      continue;
+    }
+    if (participant.kind === PARTICIPANT_KIND_AGENT || participant.identity.startsWith("agent-")) {
       continue;
     }
     for (const track of participant.tracks) {
@@ -23,21 +35,21 @@ export async function muteAllRemoteTracks(roomName: string) {
         track.source === TrackSource.SCREEN_SHARE_AUDIO;
 
       if (isAudio && !track.muted) {
-        await client.mutePublishedTrack(
-          roomName,
-          participant.identity,
-          track.sid,
-          true,
+        muteJobs.push(
+          client
+            .mutePublishedTrack(roomName, participant.identity, track.sid, true)
+            .catch(() => undefined),
         );
-        muted += 1;
       }
     }
   }
 
+  await Promise.all(muteJobs);
+
   return {
     ok: true as const,
-    message: muted
-      ? t("moderation.mutedCount", { count: muted })
+    message: muteJobs.length
+      ? t("moderation.mutedCount", { count: muteJobs.length })
       : t("moderation.noActiveAudio"),
   };
 }
@@ -62,18 +74,18 @@ export async function muteParticipantMicrophone(roomName: string, identity: stri
     return { ok: false as const, message: t("moderation.participantNotFound") };
   }
 
-  let muted = 0;
-  for (const track of participant.tracks) {
-    const isMic = track.source === TrackSource.MICROPHONE;
-    if (isMic && !track.muted) {
-      await client.mutePublishedTrack(roomName, participant.identity, track.sid, true);
-      muted += 1;
-    }
-  }
+  const muteJobs = participant.tracks
+    .filter((track) => track.source === TrackSource.MICROPHONE && !track.muted)
+    .map((track) =>
+      client
+        .mutePublishedTrack(roomName, participant.identity, track.sid, true)
+        .catch(() => undefined),
+    );
+  await Promise.all(muteJobs);
 
   return {
     ok: true as const,
-    message: muted ? t("moderation.participantMuted") : t("moderation.alreadyMuted"),
+    message: muteJobs.length ? t("moderation.participantMuted") : t("moderation.alreadyMuted"),
   };
 }
 /**

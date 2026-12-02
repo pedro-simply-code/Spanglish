@@ -6,6 +6,7 @@ export async function sendViaGmailSmtp(input: {
   to: string;
   subject: string;
   text: string;
+  attachments?: { filename: string; content: string; contentType: string }[];
 }) {
   const t = await getTranslations("ops.providers");
   if (!env.SMTP_USER || !env.SMTP_PASS || !env.EMAIL_FROM) {
@@ -28,6 +29,7 @@ export async function sendViaGmailSmtp(input: {
       to: input.to,
       subject: input.subject,
       text: input.text,
+      attachments: input.attachments,
     });
     return { ok: true as const };
   } catch (error) {

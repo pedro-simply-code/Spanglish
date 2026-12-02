@@ -112,14 +112,25 @@
       "muteAll": "Silenciar todos",
       "allowMicTooltip": "Permitir a los estudiantes volver a encender sus micrófonos",
       "muteAllTooltip": "Silenciar todos los micrófonos de los estudiantes en el servidor (los profesores siguen sin silenciar)",
-      "stopCloud": "Detener nube",
+      "stopCloud": "Detener",
       "stopCloudTooltip": "Detener la grabación en el servidor; el MP4 terminará de subirse a Backblaze B2",
-      "cloudRec": "Grab. nube",
+      "cloudRec": "Grabador",
       "cloudRecTooltip": "Iniciar la grabación de toda la sala en LiveKit (guardada como MP4 en B2)",
+      "roomRecorder": "Grabador",
+      "roomRecorderTooltip": "Iniciar la grabación de toda la sala en LiveKit (guardada como MP4 en B2)",
+      "stopRecorder": "Detener",
+      "stopRecorderTooltip": "Detener la grabación en el servidor; el MP4 terminará de subirse a Backblaze B2",
       "stopRtmp": "Detener RTMP",
       "stopRtmpTooltip": "Detener la transmisión de la disposición de la clase a tu URL RTMP",
       "rtmp": "RTMP",
       "rtmpTooltip": "Transmitir la disposición compuesta de la clase a LIVEKIT_RTMP_URL (p. ej., YouTube)",
+      "transcribe": "Transcribir",
+      "transcribeOn": "Transcribiendo",
+      "transcribeTooltip": "Mostrar el panel de transcripción en vivo para todos en la clase",
+      "transcribeOnTooltip": "Ocultar el panel de transcripción en vivo para todos",
+      "transcribeView": "Transcripción",
+      "transcribeViewTooltip": "Abrir el panel de transcripción en vivo",
+      "transcribeNeedsAgent": "La transcripción en vivo no está configurada en el servidor (CLASSROOM_AGENT_NAME y CLASSROOM_AGENT_SECRET).",
       "shareAsk": "Solicitudes pant.",
       "shareAskTooltip": "Estudiantes esperando permiso para compartir su pantalla",
       "recAsk": "Solicitudes grab.",
@@ -215,7 +226,10 @@
       "chatEmpty": "El mensaje no puede estar vacío.",
       "chatTooLong": "El mensaje es demasiado largo (máximo 4000 caracteres).",
       "sent": "Enviado",
-      "chatSaveFailed": "No se pudo guardar el mensaje."
+      "chatSaveFailed": "No se pudo guardar el mensaje.",
+      "transcriberRequested": "Transcriptor en vivo solicitado para esta clase.",
+      "transcriberReleased": "Transcriptor en vivo desconectado.",
+      "transcriberNotJoined": "El transcriptor aún no se unió. En desarrollo local, ejecuta el agente en otra terminal (`cd agent`, luego `pnpm dev`). Mantén el micrófono encendido mientras hablas."
     },
     "egress": {
       "configureAll": "Configura LiveKit y B2 para la grabación compuesta en la nube.",
@@ -288,7 +302,8 @@
       "active": "Transcribiendo en vivo (español e inglés)",
       "waitingAgent": "La transcripción en vivo empieza cuando el transcriptor entra a la clase.",
       "empty": "Esperando a que alguien hable…",
-      "emptyWaiting": "Todavía no hay nada transcrito."
+      "emptyWaiting": "Todavía no hay nada transcrito.",
+      "micOffHint": "Activa el micrófono para que el transcriptor te oiga."
     }
   }
 }

@@ -10,7 +10,7 @@ import { getAcademySystemSenderUserId } from "@/server/messages/system-sender";
 /*
  * Academy operation notices → Spanglish inbox (/apps/email).
  * Payout notices are dual: platform inbox + external SMTP/Postmark.
- * Login OTP codes use SMTP/Postmark only (no platform duplicate).
+ * Login OTP codes and security notices use SMTP/Postmark only (no platform duplicate).
  */
 
 export type AcademyNoticeType =

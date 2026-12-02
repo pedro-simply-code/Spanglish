@@ -16,11 +16,13 @@ export type ChatMessage = {
 export type ChatStatus = "online" | "busy" | "away" | "offline";
 
 export type Chat = {
-  id: number;
+  id: string;
+  peerEmail: string;
   name: string;
   status: ChatStatus;
   thumb: string;
   recent: boolean;
   excerpt: string;
+  lastMessageAt?: Date | null;
   messages: ChatMessage[];
 };

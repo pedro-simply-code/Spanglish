@@ -1,0 +1,1 @@
+ALTER TABLE "academy_messages" ADD COLUMN IF NOT EXISTS "attachments" jsonb DEFAULT '[]'::jsonb NOT NULL;

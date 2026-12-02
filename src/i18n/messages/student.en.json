@@ -217,7 +217,7 @@
         "rescheduling": "Rescheduling",
         "reschedulingBody": "At least {hours} hours before the class starts.",
         "joinWindow": "Join window",
-        "joinWindowBody": "Opens {before} minutes before and stays open {after} minutes after the start.",
+        "joinWindowBody": "Opens {before} minutes before start and stays open through the scheduled class time, plus {after} minutes after.",
         "credits": "Credits",
         "creditsBody": "One credit per class. Cancel at least {hours} hours ahead and the credit returns to your package.",
         "atGlance": "At a glance",
@@ -255,6 +255,10 @@
         "waitingAnswer": "If they do not answer within 24 hours, the class keeps its current time.",
         "answerBefore": "Answer before {date}; otherwise the class keeps its time.",
         "creditChip": "{count, plural, one {# credit} other {# credits}}",
+        "messageTeacher": "Email",
+        "messageTeacherHint": "Opens a compose window. Messages you send here are grouped with this class in Academy Email (Email → filter by class).",
+        "classMessages": "Messages",
+        "classMessagesHint": "All academy emails linked to this class session.",
         "with": "With {names}",
         "students": "Students: {names}",
         "rescheduledFrom": "Rescheduled from {date}.",
@@ -379,8 +383,9 @@
       "joinCompleted": "This class has finished. Watch the recording instead.",
       "joinTooEarly": "The classroom opens {minutes} minutes before the class starts.",
       "joinRelaxed": "Join window relaxed for testing. The room is open before the usual pre-start window.",
-      "joinClosed": "The join window closed {minutes} minutes after the class started.",
-      "joinOpen": "The classroom is open. If your teacher hasn't started the class yet, you'll wait there until they do."
+      "joinClosed": "The join window closed. It stays open through the scheduled class time, plus {minutes} minutes after.",
+      "joinOpen": "The classroom is open. If your teacher hasn't started the class yet, you'll wait there until they do.",
+      "joinOpenTeacher": "You can join this class anytime before it ends, including if you left the room by mistake."
     },
     "pricing": {
       "breadcrumbTitle": "Buy credits",
@@ -789,6 +794,19 @@
     "progress": {
       "breadcrumbTitle": "Progress",
       "breadcrumbSubtitle": "Track your learning journey",
+      "export": {
+        "title": "Progress report",
+        "description": "Printable summary of your learning activity.",
+        "heading": "Learning report — {name}",
+        "generated": "Generated {date}",
+        "insights": "Highlights",
+        "classes": "Classes completed: {count}",
+        "streak": "Current week streak: {days} days",
+        "words": "Words due for review: {count}",
+        "pending": "Pending assignments: {count}",
+        "lastLesson": "Latest lesson",
+        "print": "Print (use browser print)"
+      },
       "stat": {
         "streak": "Day streak",
         "words": "Words learned",
@@ -1277,7 +1295,13 @@
         "resubmit": "Update submission",
         "submit": "Submit",
         "progress": "{answered} of {total} answered",
-        "back": "Back to Practice"
+        "back": "Back to Practice",
+        "speakingRecord": "Record answer",
+        "speakingReRecord": "Record again",
+        "speakingStop": "Stop",
+        "speakingUploading": "Uploading…",
+        "speakingUploadFailed": "Could not upload the recording.",
+        "speakingMicDenied": "Allow microphone access to record your answer."
       },
       "vocabulary": {
         "title": "Vocabulary",
@@ -1384,6 +1408,12 @@
         "learned": "Learned",
         "due": "{count, plural, =0 {Nothing to review today.} one {# word to review today.} other {# words to review today.}}",
         "goVocabulary": "Go to Vocabulary",
+        "reviewDue": "Review due words",
+        "reportsTitle": "Certificates & reports",
+        "reportsSubtitle": "Print or share your progress",
+        "exportReport": "Printable report",
+        "certificate": "Certificate",
+        "learningPath": "Learning path on Home",
         "practiceTitle": "Practice",
         "practiceSubtitle": "Average on graded practice",
         "average": "Average",
@@ -1452,7 +1482,73 @@
         "allAchievements": "See achievements",
         "allAchievementsDone": "You unlocked every achievement!",
         "weekXp": "{xp} practice XP",
-        "aiSummary": "AI summary"
+        "aiSummary": "AI summary",
+        "goal": {
+          "title": "Your goal this week",
+          "done": "Weekly goal reached! 🎉",
+          "edit": "Change goal",
+          "classes": "Classes",
+          "lessons": "Practice lessons",
+          "dialogTitle": "Your weekly goal",
+          "classesPerWeek": "Classes per week",
+          "lessonsPerWeek": "Practice lessons per week",
+          "classesOption": "{count, plural, one {# class} other {# classes}}",
+          "lessonsOption": "{count, plural, =0 {No lessons} one {# lesson} other {# lessons}}",
+          "cancel": "Cancel",
+          "save": "Save"
+        }
+      },
+      "path": {
+        "title": "Your learning path",
+        "subtitle": "Current track: {level}",
+        "overall": "Path progress",
+        "progress": "Full progress",
+        "next": "Next: {step}",
+        "complete": "You completed every starter step. Keep your weekly rhythm!",
+        "level": {
+          "a1": "Beginner (A1)",
+          "a2": "Elementary (A2)",
+          "b1": "Intermediate (B1)",
+          "b2": "Upper intermediate (B2)"
+        },
+        "step": {
+          "weekly_goal": "Set your weekly goal",
+          "book_class": "Book a live class",
+          "attend_class": "Complete your first class",
+          "review_words": "Review vocabulary (spaced repetition)",
+          "practice_lesson": "Finish a practice lesson",
+          "submit_assignment": "Submit teacher practice"
+        }
+      },
+      "guide": {
+        "title": "Getting started",
+        "subtitle": "Four habits that help you stick with Spanish or English.",
+        "welcomeTitle": "Welcome to Spanglish!",
+        "welcomeSubtitle": "In a few minutes you can book a class and start reviewing words from real lessons.",
+        "tip": "Complete these steps at your own pace. You can reopen this list anytime from Home.",
+        "start": "Start: {step}",
+        "dismiss": "Got it, hide this",
+        "step": {
+          "weekly_goal": "Set how many classes and practice lessons you want each week",
+          "book_class": "Book your first live class",
+          "attend_class": "Join class and meet your teacher",
+          "review_words": "Review words with spaced repetition"
+        },
+        "stepShort": {
+          "weekly_goal": "weekly goal",
+          "book_class": "book a class",
+          "attend_class": "your first class",
+          "review_words": "vocabulary review"
+        }
+      },
+      "certificate": {
+        "title": "Learning certificate",
+        "description": "Printable certificate based on your real activity.",
+        "issuer": "Spanglish Academy",
+        "heading": "Certificate of learning",
+        "body": "Has reached level {level} with {classes, plural, one {# completed class} other {# completed classes}}, {hours} hours in live classes, and {words} words learned in review.",
+        "generated": "Issued {date}",
+        "print": "Print certificate"
       },
       "credits": {
         "title": "My credits",
@@ -1599,6 +1695,7 @@
     },
     "ai": {
       "notConfigured": "AI practice is not turned on for the academy yet.",
+      "notConfiguredLiveKit": "Talk with Luna (LiveKit) needs LiveKit and the Luna voice agent. Set LIVEKIT_* and LUNA_VOICE_AGENT_NAME, then run the Luna agent (see agent/README.md).",
       "intro": "Pick a scene and write to Luna in Spanish. She corrects you with a 💡.",
       "noneLeft": {
         "speak": "You used today’s voice practices. Come back tomorrow!",
@@ -1635,7 +1732,8 @@
         "voice_too_short": "Answer at least 2 questions to get your report.",
         "no_credits": "You used your free conversations. Buy AI credits to keep practicing.",
         "busy": "Luna is still answering your last message. Wait a moment.",
-        "rate_limited": "You're going a little fast. Wait a minute and try again."
+        "rate_limited": "You're going a little fast. Wait a minute and try again.",
+        "livekit_not_configured": "LiveKit voice is not set up yet."
       },
       "paused": "Paused",
       "spent": "No tokens left",
@@ -1646,6 +1744,7 @@
       "reportPending": "Report pending",
       "luna": {
         "cardTitle": "Practice speaking with Luna",
+        "cardTitleLiveKit": "Practice speaking with Luna (LiveKit)",
         "cardText": "Pick a topic and talk out loud with Luna: she speaks, you answer with the mic. Luna follows your ideas, asks for what’s missing and gives you a report at the end; new words go to your vocabulary.",
         "start": "Start talking",
         "leave": "Leave for now",
@@ -1663,7 +1762,8 @@
           "paused": "Paused.",
           "hearing": "Listening… pause when you’re done.",
           "missed": "I didn’t catch that. Try again.",
-          "waiting": "One moment…"
+          "waiting": "One moment…",
+          "waitingAgent": "Waiting for Luna to join the voice room…"
         },
         "voice": "Luna’s voice",
         "noMic": "Your browser can’t talk with Luna. Open it in Chrome, Edge or Safari.",
@@ -1690,6 +1790,7 @@
         "customLabel": "What do you want to talk about?",
         "customPlaceholder": "E.g. Mi deporte favorito",
         "gate": "Everything here is spoken: Luna talks to you and you answer with your microphone. Your browser will ask for permission to use it.",
+        "gateLivekit": "Everything is spoken: Luna’s voice comes through LiveKit (Daniela) and your answers go through the mic in the same session. Allow the microphone when prompted.",
         "allowAndStart": "Allow microphone and start",
         "doneTalking": "I’m done",
         "tryAgain": "Listen again",
@@ -1697,6 +1798,14 @@
         "pause": "Pause",
         "resume": "Continue",
         "voiceSettings": "Voice and speed",
+        "speedSettings": "Speaking speed",
+        "livekitVoiceDaniela": "Luna speaks with Daniela (Mexican Spanish) through LiveKit.",
+        "livekitConnecting": "Connecting to LiveKit for Luna’s voice…",
+        "livekitAgentMissing": "The Luna voice agent never joined the room. In agent/, run pnpm dev:luna (not the classroom pnpm dev) and ensure LUNA_VOICE_AGENT_NAME=spanglish-luna-voice in the app and agent.",
+        "livekitWaitingAgent": "Connecting Luna’s voice… we’ll start as soon as she’s in.",
+        "livekitAgentReady": "Luna voice connected",
+        "livekitNotReady": "Luna’s voice is not ready. Run the Luna voice agent (pnpm agent:dev:luna) and check LiveKit settings.",
+        "livekitError": "Could not connect to LiveKit for Luna’s voice. Try refreshing the page.",
         "voiceAuto": "Automatic (Marta, Guatemala, if available)",
         "voiceHelp": "These are the Spanish voices on your device; Edge usually has the most natural ones.",
         "noVoices": "Your device has no Spanish voices installed.",
@@ -1724,6 +1833,10 @@
         "speak": {
           "title": "Talk with Luna 🎙️",
           "subtitle": "Practice speaking Spanish out loud with Luna and get a report at the end."
+        },
+        "speakLivekit": {
+          "title": "Talk with Luna (LiveKit) 🎙️",
+          "subtitle": "Same voice practice as Talk with Luna, but Luna speaks through LiveKit (Daniela, es-MX)."
         },
         "chat": {
           "title": "Chat with Luna 💬",
@@ -1766,6 +1879,7 @@
           "active": "No practices in progress."
         },
         "tagline": "Your Spanish conversation partner. She listens, follows your ideas and helps when you get stuck.",
+        "taglineLiveKit": "Same Luna practice, with Daniela’s voice streamed from LiveKit while you still answer with your mic.",
         "how": {
           "pick": {
             "title": "Pick a topic",

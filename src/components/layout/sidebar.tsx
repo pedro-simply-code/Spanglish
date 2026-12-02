@@ -30,20 +30,24 @@ type SidebarProps = {
   collapsed: boolean;
   mobileOpen: boolean;
   onClose: () => void;
+  studentAiChatNav: boolean;
 };
 
 type SidebarContentProps = {
   actor: AuthSession;
   compact: boolean;
+  studentAiChatNav: boolean;
   onNavigate?: () => void;
 };
 
-function SidebarContent({ actor, compact, onNavigate }: SidebarContentProps) {
+function SidebarContent({ actor, compact, studentAiChatNav, onNavigate }: SidebarContentProps) {
   const pathname = usePathname();
   const t = useTranslations("shell");
   const homePath = dashboardByRole[actor.activeRole].path;
   const activeRoleLabel = t(`roles.${actor.activeRole}`);
-  const navSections = getNavSections(actor.activeRole, t as NavTranslator);
+  const navSections = getNavSections(actor.activeRole, t as NavTranslator, {
+    studentAiChatNav,
+  });
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -211,7 +215,7 @@ function SidebarContent({ actor, compact, onNavigate }: SidebarContentProps) {
   );
 }
 
-export function Sidebar({ actor, collapsed, mobileOpen, onClose }: SidebarProps) {
+export function Sidebar({ actor, collapsed, mobileOpen, onClose, studentAiChatNav }: SidebarProps) {
   const theme = useTheme();
 
   return (
@@ -236,7 +240,7 @@ export function Sidebar({ actor, collapsed, mobileOpen, onClose }: SidebarProps)
           },
         }}
       >
-        <SidebarContent actor={actor} compact={collapsed} />
+        <SidebarContent actor={actor} compact={collapsed} studentAiChatNav={studentAiChatNav} />
       </Drawer>
 
       <Drawer
@@ -254,7 +258,7 @@ export function Sidebar({ actor, collapsed, mobileOpen, onClose }: SidebarProps)
           },
         }}
       >
-        <SidebarContent actor={actor} compact={false} onNavigate={onClose} />
+        <SidebarContent actor={actor} compact={false} studentAiChatNav={studentAiChatNav} onNavigate={onClose} />
       </Drawer>
     </>
   );

@@ -199,6 +199,15 @@ export async function bookTrialClass(
     durationMinutes: input.durationMinutes,
     classId: sessionId,
   });
+  sendClassNotice({
+    type: "booking-confirmed",
+    recipientIds: [actor.userId],
+    actorName: actor.name,
+    topic,
+    startsAt,
+    durationMinutes: input.durationMinutes,
+    classId: sessionId,
+  });
   return {
     ok: true,
     title: t("trialBookedTitle"),
@@ -317,6 +326,16 @@ export async function bookClass(
   sendClassNotice({
     type: "booked",
     recipientIds: [teacher.id, ...(pair ? [pair.partnerId] : [])],
+    actorName: actor.name,
+    topic,
+    startsAt,
+    durationMinutes: input.kind.durationMinutes,
+    classId: sessionId,
+  });
+  // The student who booked: confirmation with the calendar invitation.
+  sendClassNotice({
+    type: "booking-confirmed",
+    recipientIds: [actor.userId],
     actorName: actor.name,
     topic,
     startsAt,

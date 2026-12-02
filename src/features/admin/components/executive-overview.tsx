@@ -1,8 +1,11 @@
 "use client";
 
-import type { ComponentType, ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import CardContent from "@mui/material/CardContent";
@@ -20,6 +23,7 @@ import {
   IconChartLine,
   IconCircleCheck,
   IconCoins,
+  IconDownload,
   IconInfoCircle,
   IconReceipt2,
   IconUsers,
@@ -325,6 +329,8 @@ export function ExecutiveOverview({ firstName, timeZone, home }: ExecutiveOvervi
               <Typography variant="caption" color="text.secondary">
                 {t("margin.note")}
               </Typography>
+              <Divider />
+              <ExportLinks />
             </Stack>
           </SectionCard>
         </Grid>
@@ -491,5 +497,46 @@ function Row({
     </Box>
   ) : (
     content
+  );
+}
+
+/** CSV downloads for the accountant (this month or the previous one). */
+function ExportLinks() {
+  const t = useTranslations("admin.home.export");
+  const format = useFormatter();
+  const [months] = useState(() => {
+    const now = new Date();
+    return [0, 1].map((back) => {
+      const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
+      return { value: date.toISOString().slice(0, 7), label: format.dateTime(date, { month: "long", year: "numeric", timeZone: "UTC" }) };
+    });
+  });
+  const [month, setMonth] = useState(months[0]!.value);
+  return (
+    <Box>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+        <Typography variant="subtitle2">{t("title")}</Typography>
+        <TextField select size="small" value={month} onChange={(event) => setMonth(event.target.value)} sx={{ minWidth: 150 }}>
+          {months.map((item) => (
+            <MenuItem key={item.value} value={item.value}>
+              {item.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        {(["orders", "teacher-pay", "ai-costs"] as const).map((kind) => (
+          <Button
+            key={kind}
+            size="small"
+            variant="outlined"
+            startIcon={<IconDownload size={16} />}
+            href={`/api/admin/export?kind=${kind}&month=${month}`}
+          >
+            {t(kind)}
+          </Button>
+        ))}
+      </Stack>
+    </Box>
   );
 }

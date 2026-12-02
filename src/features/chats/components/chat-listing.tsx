@@ -35,10 +35,10 @@ const statusColor: Record<
 
 type ChatListingProps = {
   chats: Chat[];
-  activeChatId: number;
+  activeChatId: string;
   search: string;
   onSearchChange: (value: string) => void;
-  onSelectChat: (chatId: number) => void;
+  onSelectChat: (chatId: string) => void;
 };
 
 function getLastMessage(chat: Chat) {

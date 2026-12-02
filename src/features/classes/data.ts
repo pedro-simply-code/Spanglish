@@ -17,6 +17,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-1003",
     teacherId: "maria",
     teacherName: "María González",
+    teacherEmail: "teacher@spanglish.academy",
     teacherAvatar: "/images/profile/user-2.jpg",
     topic: "Travel Spanish warm-up",
     description:
@@ -59,6 +60,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-1004",
     teacherId: "lucia",
     teacherName: "Lucía Fernández",
+    teacherEmail: "teacher3@spanglish.academy",
     teacherAvatar: "/images/profile/user-4.jpg",
     topic: "Business introductions",
     description:
@@ -100,6 +102,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-1001",
     teacherId: "maria",
     teacherName: "María González",
+    teacherEmail: "teacher@spanglish.academy",
     teacherAvatar: "/images/profile/user-2.jpg",
     topic: "Everyday conversation",
     description:
@@ -141,6 +144,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-1002",
     teacherId: "carlos",
     teacherName: "Carlos Mendoza",
+    teacherEmail: "teacher2@spanglish.academy",
     teacherAvatar: "/images/profile/user-3.jpg",
     topic: "Past tense review",
     description:
@@ -178,6 +182,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-0901",
     teacherId: "carlos",
     teacherName: "Carlos Mendoza",
+    teacherEmail: "teacher2@spanglish.academy",
     teacherAvatar: "/images/profile/user-3.jpg",
     topic: "Ordering food with confidence",
     description:
@@ -219,6 +224,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-0902",
     teacherId: "maria",
     teacherName: "María González",
+    teacherEmail: "teacher@spanglish.academy",
     teacherAvatar: "/images/profile/user-2.jpg",
     topic: "Pronunciation clinic",
     description:
@@ -261,6 +267,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-0801",
     teacherId: "diego",
     teacherName: "Diego Ramírez",
+    teacherEmail: "teacher4@spanglish.academy",
     teacherAvatar: "/images/profile/user-5.jpg",
     topic: "Travel culture and slang",
     description:
@@ -300,6 +307,7 @@ export const liveClasses: LiveClass[] = [
     id: "class-0802",
     teacherId: "lucia",
     teacherName: "Lucía Fernández",
+    teacherEmail: "teacher3@spanglish.academy",
     teacherAvatar: "/images/profile/user-4.jpg",
     topic: "Interview practice",
     description:

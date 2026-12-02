@@ -1,0 +1,1 @@
+ALTER TABLE "user_preferences" ADD COLUMN IF NOT EXISTS "academy_mail_external_copy" boolean DEFAULT false NOT NULL;
