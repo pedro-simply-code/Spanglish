@@ -7,9 +7,5 @@
     "src/app/api/realtime/sse/route.ts": {
       "maxDuration": 300
     }
-  },
-  "crons": [
-    { "path": "/api/cron/reconcile-payments", "schedule": "0 * * * *" },
-    { "path": "/api/cron/notifications", "schedule": "*/5 * * * *" }
-  ]
+  }
 }
