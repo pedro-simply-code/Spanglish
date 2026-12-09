@@ -1,7 +1,7 @@
 import { DEFAULT_PAGE_SIZE, parsePageParam } from "@/lib/pagination";
 import { requireApiActor, json } from "@/server/api/http";
 import { listMailboxPage } from "@/server/messages/mailbox";
-import type { EmailFilterId } from "@/features/email/types";
+import type { EmailFilterId } from "@/features/email";
 
 const folders = new Set<EmailFilterId>(["inbox", "sent", "trash", "starred", "important"]);
 

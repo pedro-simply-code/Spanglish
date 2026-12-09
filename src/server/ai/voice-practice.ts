@@ -6,7 +6,6 @@ import {
   VOICE_TOPICS,
   type AiVoiceFeedback,
   type AiVoiceState,
-  type VoiceTopicKey,
 } from "@/lib/ai-practice";
 import type { AuthSession } from "@/lib/auth-types";
 import { callClaude, isAnthropicConfigured, streamClaude, type ClaudeMessage } from "@/server/ai/anthropic";
@@ -39,6 +38,7 @@ import {
   voiceGoals,
   voiceGoalsLine,
   voiceOpening,
+  voicePersona,
   voiceTopicOpening,
   type VoiceGoal,
 } from "@/server/ai/voice-topics";
@@ -62,6 +62,8 @@ import { aiConversations, aiMessages, studentWords } from "@/server/db/schema";
 const VOICE_WINDOW = 8;
 /** The practice wraps up after this many answers even if goals are open. */
 const VOICE_MAX_ANSWERS = 10;
+/** Same for role-play games (the detective interrogation). */
+const ROLE_PLAY_MAX_ANSWERS = 14;
 /** Answers needed before the student can end early and still get a report. */
 export const VOICE_MIN_ANSWERS_FOR_REPORT = 2;
 /** What the student "says" when they press Ayuda. */
@@ -77,7 +79,9 @@ function voicePrompt(input: {
   state: AiVoiceState;
   lastTurn: boolean;
   studentName?: string;
+  persona?: string | null;
 }) {
+  if (input.persona) return rolePlayPrompt({ ...input, persona: input.persona });
   const goals = voiceGoalsLine(
     input.goals,
     input.state.covered,
@@ -111,6 +115,43 @@ function voicePrompt(input: {
   ]
     .filter((line) => line.length > 0)
     .join("\n");
+}
+
+/**
+ * Role-play games (the detective interrogation): Luna plays a suspect and the
+ * goals are clues, revealed one at a time when the student asks a clear
+ * question in Spanish. Same bookkeeping lines as the usual practice.
+ */
+function rolePlayPrompt(input: {
+  level: string;
+  goals: VoiceGoal[];
+  state: AiVoiceState;
+  lastTurn: boolean;
+  studentName?: string;
+  persona: string;
+}) {
+  const clues = input.goals
+    .map((item) => `${item.key}: ${item.goal}${input.state.covered.includes(item.key) ? " [revealed]" : ""}`)
+    .join("; ");
+  return [
+    input.persona,
+    `The student is the detective: a native English speaker learning Spanish (${input.level} level) who interrogates you on a voice call${input.studentName ? `; call them "detective" (their name is ${input.studentName})` : ""}.`,
+    `Stay in character. Speak only simple, natural Spanish for their level: 1-2 short sentences, no lists, no emojis or symbols (your words are read aloud). Use "usted" with the detective.`,
+    `Clues (key: clue): ${clues}.`,
+    `Reveal a clue ONLY when the detective asks a clear, understandable question in Spanish about it, and then reveal just that clue in one short sentence. At most one new clue per turn.`,
+    `If the question is in English or too unclear to understand, stay in character and ask them to repeat it ("¿Cómo dice, detective? No le entiendo."). Small mistakes are fine if the meaning is clear.`,
+    `If the detective asks about something that is not a clue, give a short, natural answer that adds nothing new, sometimes a little evasive.`,
+    `Never confess before the detective accuses you and mentions the bag or the keys.`,
+    `If the student writes ${VOICE_HELP} or doesn't understand, step out of character in one short sentence and suggest a question they could ask about a clue not revealed yet ("Puedes preguntar: ...").`,
+    input.lastTurn
+      ? `This is the last turn: answer briefly and say goodbye in character (no question).`
+      : `After you confess, say goodbye in character.`,
+    `After your spoken reply add exactly these lines:`,
+    `SCORE: 0-5 (how clear and correct the detective's last question was in Spanish; 0 for ${VOICE_HELP} or English)`,
+    `DONE: keys of all clues revealed so far, comma-separated`,
+    `NOTES: what you know about the detective and the interrogation, max 25 words`,
+    `END: yes if you said goodbye, otherwise no`,
+  ].join("\n");
 }
 
 const TRAILER = /\s*SCORE\s*:/i;
@@ -238,14 +279,17 @@ async function voiceTurnNow(
     goals,
     state,
     studentName: studentFirst || undefined,
+    persona: voicePersona(conversation.scenario),
   };
   const draftSystem = voicePrompt({ ...promptInput, lastTurn: false });
   const turnCost = charsToTokens(draftSystem.length + sumChars(history)) + VOICE_REPLY_MAX_TOKENS;
   if (remaining - turnCost - reportNeed < 0) {
     return wrapUpVoice(actor, conversation, text, input.locale, onSpoken);
   }
+  // Role-play games need more turns: one question per clue, plus retries.
+  const maxAnswers = promptInput.persona ? ROLE_PLAY_MAX_ANSWERS : VOICE_MAX_ANSWERS;
   const lastTurn =
-    answers >= VOICE_MAX_ANSWERS || remaining - 2 * turnCost - reportNeed < MIN_TOKENS_FOR_TURN;
+    answers >= maxAnswers || remaining - 2 * turnCost - reportNeed < MIN_TOKENS_FOR_TURN;
   const system = lastTurn ? voicePrompt({ ...promptInput, lastTurn }) : draftSystem;
 
   // Stream only the spoken part: hold back a few characters so the start of

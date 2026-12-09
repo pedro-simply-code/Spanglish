@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8fc7"/>
+      <stop offset=".5" stop-color="#c39bff"/>
+      <stop offset="1" stop-color="#7fd3ff"/>
+    </linearGradient>
+    <radialGradient id="cr" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#ffb3c0"/><stop offset=".7" stop-color="#ff4f6d"/></radialGradient>
+    <radialGradient id="co" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#ffd79a"/><stop offset=".7" stop-color="#ff9a1f"/></radialGradient>
+    <radialGradient id="cg" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#a8f0c0"/><stop offset=".7" stop-color="#2fbf63"/></radialGradient>
+    <radialGradient id="cb" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#a9cbff"/><stop offset=".7" stop-color="#2f7ef5"/></radialGradient>
+    <radialGradient id="cp" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#dcc0ff"/><stop offset=".7" stop-color="#9a4ff0"/></radialGradient>
+    <radialGradient id="cy" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#fff0a3"/><stop offset=".7" stop-color="#f0bb00"/></radialGradient>
+    <radialGradient id="choc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#a87650"/><stop offset=".7" stop-color="#4a2a18"/></radialGradient>
+    <pattern id="stripes" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="4" height="10" fill="#fff" opacity=".55"/>
+    </pattern>
+    <pattern id="swirl" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <rect width="20" height="20" fill="#ff5d9e"/><rect width="10" height="20" fill="#fff"/>
+    </pattern>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#4a1660" flood-opacity=".35"/></filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+
+  <!-- Background with bokeh and sprinkles -->
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <g opacity=".35" filter="url(#soft)">
+    <circle cx="90" cy="40" r="40" fill="#fff"/>
+    <circle cx="720" cy="410" r="56" fill="#fff"/>
+    <circle cx="600" cy="30" r="30" fill="#fff"/>
+    <circle cx="430" cy="430" r="26" fill="#fff"/>
+  </g>
+  <g stroke-linecap="round" stroke-width="5">
+    <line x1="24" y1="200" x2="34" y2="192" stroke="#fff59d"/>
+    <line x1="420" y1="30" x2="432" y2="36" stroke="#ffffff"/>
+    <line x1="778" y1="180" x2="768" y2="190" stroke="#a5f3c4"/>
+    <line x1="420" y1="250" x2="430" y2="242" stroke="#fff59d"/>
+    <line x1="22" y1="420" x2="34" y2="424" stroke="#ffffff"/>
+    <line x1="420" y1="400" x2="430" y2="406" stroke="#b3e5ff"/>
+  </g>
+
+  <!-- The game board, tilted a little -->
+  <g transform="rotate(-4 226 237)">
+    <rect x="46" y="84" width="360" height="306" rx="30" fill="#fff" opacity=".5" filter="url(#sh)"/>
+    <rect x="52" y="90" width="348" height="294" rx="26" fill="#5b2a8c" fill-opacity=".3" stroke="#fff" stroke-width="5"/>
+    <g fill="#3c1466" opacity=".22">
+      <rect x="58" y="96" width="56" height="56"/><rect x="170" y="96" width="56" height="56"/><rect x="282" y="96" width="56" height="56"/>
+      <rect x="114" y="152" width="56" height="56"/><rect x="226" y="152" width="56" height="56"/><rect x="338" y="152" width="56" height="56"/>
+      <rect x="58" y="208" width="56" height="56"/><rect x="170" y="208" width="56" height="56"/><rect x="282" y="208" width="56" height="56"/>
+      <rect x="114" y="264" width="56" height="56"/><rect x="226" y="264" width="56" height="56"/><rect x="338" y="264" width="56" height="56"/>
+      <rect x="58" y="320" width="56" height="56"/><rect x="170" y="320" width="56" height="56"/><rect x="282" y="320" width="56" height="56"/>
+    </g>
+    <g filter="url(#sh)">
+      <circle cx="86" cy="124" r="24" fill="url(#cr)"/>
+      <rect x="118" y="100" width="48" height="48" rx="13" fill="url(#cy)"/>
+      <circle cx="198" cy="124" r="24" fill="url(#cb)"/>
+      <circle cx="254" cy="124" r="24" fill="url(#cb)"/>
+      <circle cx="310" cy="124" r="24" fill="url(#cb)"/>
+      <rect x="342" y="100" width="48" height="48" rx="13" fill="url(#cp)"/>
+      <rect x="62" y="156" width="48" height="48" rx="13" fill="url(#co)"/>
+      <circle cx="142" cy="180" r="24" fill="url(#cg)"/>
+      <rect x="174" y="156" width="48" height="48" rx="13" fill="url(#co)"/>
+      <circle cx="254" cy="180" r="24" fill="url(#cr)"/>
+      <circle cx="310" cy="180" r="24" fill="url(#cg)"/>
+      <rect x="342" y="156" width="48" height="48" rx="13" fill="url(#cy)"/>
+      <circle cx="86" cy="236" r="24" fill="url(#cp)"/>
+      <rect x="118" y="212" width="48" height="48" rx="13" fill="url(#cr)"/>
+      <circle cx="198" cy="236" r="24" fill="url(#choc)"/>
+      <rect x="230" y="212" width="48" height="48" rx="13" fill="url(#co)"/>
+      <circle cx="310" cy="236" r="24" fill="url(#cp)"/>
+      <circle cx="366" cy="236" r="24" fill="url(#cg)"/>
+      <rect x="62" y="268" width="104" height="48" rx="18" fill="url(#cb)"/>
+      <rect x="174" y="268" width="104" height="48" rx="18" fill="url(#cg)"/>
+      <rect x="286" y="268" width="104" height="48" rx="18" fill="url(#cr)"/>
+      <circle cx="86" cy="348" r="24" fill="url(#cy)"/>
+      <circle cx="142" cy="348" r="24" fill="url(#cr)"/>
+      <rect x="174" y="324" width="48" height="48" rx="13" fill="url(#cp)"/>
+      <circle cx="254" cy="348" r="24" fill="url(#cb)"/>
+      <rect x="286" y="324" width="48" height="48" rx="13" fill="url(#co)"/>
+      <circle cx="366" cy="348" r="24" fill="url(#cr)"/>
+    </g>
+    <!-- Striped candy and the bomb's sprinkles -->
+    <rect x="118" y="212" width="48" height="48" rx="13" fill="url(#stripes)"/>
+    <g><circle cx="188" cy="228" r="3" fill="#ff5d73"/><circle cx="206" cy="244" r="3" fill="#ff5d73"/><circle cx="204" cy="226" r="2.5" fill="#ffe14d"/><circle cx="190" cy="246" r="2.5" fill="#ffe14d"/><circle cx="198" cy="236" r="2.5" fill="#7cf2a5"/></g>
+    <!-- Letters and words on the candies -->
+    <g font-family="Arial Rounded MT Bold, Nunito, Arial, sans-serif" font-weight="900" fill="#fff" text-anchor="middle" font-size="28">
+      <text x="86" y="134">a</text><text x="142" y="134">s</text><text x="198" y="134">e</text><text x="254" y="134">e</text><text x="310" y="134">e</text><text x="366" y="134">d</text>
+      <text x="86" y="190">l</text><text x="142" y="190">c</text><text x="198" y="190">l</text><text x="254" y="190">a</text><text x="310" y="190">c</text><text x="366" y="190">s</text>
+      <text x="86" y="246">u</text><text x="142" y="246">o</text><text x="254" y="246">l</text><text x="310" y="246">u</text><text x="366" y="246">c</text>
+      <text x="86" y="358">s</text><text x="142" y="358">a</text><text x="198" y="358">d</text><text x="254" y="358">e</text><text x="310" y="358">l</text><text x="366" y="358">a</text>
+      <g font-size="22"><text x="114" y="300">llamo</text><text x="226" y="300">dulce</text><text x="338" y="300">soy</text></g>
+    </g>
+    <!-- The line of three "e" sparkles -->
+    <g fill="#fff">
+      <path d="M254 76 l5 12 13 1 -10 8 3 13 -11 -7 -11 7 3 -13 -10 -8 13 -1z"/>
+      <path d="M318 84 l3 8 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" opacity=".9"/>
+      <path d="M190 84 l3 8 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" opacity=".9"/>
+    </g>
+  </g>
+
+  <!-- Lollipop -->
+  <g transform="translate(742 92) rotate(18)">
+    <rect x="-4" y="22" width="8" height="110" rx="4" fill="#fff" stroke="#e8d8f5" stroke-width="2"/>
+    <circle r="38" fill="url(#swirl)" filter="url(#sh)"/>
+    <circle r="38" fill="none" stroke="#fff" stroke-width="4"/>
+    <circle cx="-12" cy="-14" r="8" fill="#fff" opacity=".6"/>
+  </g>
+
+  <!-- Hidden word: letters appear like in hangman -->
+  <g transform="translate(440 62)">
+    <rect width="270" height="118" rx="20" fill="#fff" filter="url(#sh)"/>
+    <text x="135" y="28" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#7b4fa3">💡 Sweet</text>
+    <g font-family="Arial Rounded MT Bold, Nunito, Arial, sans-serif" font-weight="900" font-size="26" text-anchor="middle">
+      <g transform="translate(18 44)"><rect width="36" height="48" rx="8" fill="#c9f2d1"/><rect y="44" width="36" height="5" rx="2" fill="#2fa36b"/><text x="18" y="34" fill="#14663b">D</text></g>
+      <g transform="translate(60 44)"><rect width="36" height="48" rx="8" fill="#c9f2d1"/><rect y="44" width="36" height="5" rx="2" fill="#2fa36b"/><text x="18" y="34" fill="#14663b">u</text></g>
+      <g transform="translate(102 44)"><rect width="36" height="48" rx="8" fill="#c9f2d1"/><rect y="44" width="36" height="5" rx="2" fill="#2fa36b"/><text x="18" y="34" fill="#14663b">l</text></g>
+      <g transform="translate(144 44)"><rect width="36" height="48" rx="8" fill="#ffe3ee" stroke="#e2366b" stroke-width="3" stroke-dasharray="6 4"/></g>
+      <g transform="translate(186 44)"><rect width="36" height="48" rx="8" fill="#c9f2d1"/><rect y="44" width="36" height="5" rx="2" fill="#2fa36b"/><text x="18" y="34" fill="#14663b">e</text></g>
+    </g>
+  </g>
+  <!-- A "c" candy flying into the empty slot -->
+  <g opacity=".55"><circle cx="548" cy="250" r="9" fill="#fff"/><circle cx="566" cy="224" r="7" fill="#fff"/><circle cx="578" cy="198" r="5" fill="#fff"/></g>
+  <g transform="translate(530 274)" filter="url(#sh)">
+    <circle r="30" fill="url(#cg)"/>
+    <text y="12" text-anchor="middle" font-family="Arial Rounded MT Bold, Nunito, Arial, sans-serif" font-weight="900" font-size="34" fill="#fff">c</text>
+  </g>
+
+  <!-- Wrapped candy -->
+  <g transform="translate(694 262) rotate(-20)" filter="url(#sh)">
+    <path d="M-38 0 l-24 -18 v36z" fill="#ffd166"/>
+    <path d="M38 0 l24 -18 v36z" fill="#ffd166"/>
+    <ellipse rx="40" ry="26" fill="url(#cp)"/>
+    <path d="M-20 -22 q10 22 0 44 M0 -26 q10 26 0 52 M20 -22 q10 22 0 44" stroke="#fff" stroke-width="4" fill="none" opacity=".55"/>
+  </g>
+
+  <!-- The story with a blank filled by a word candy -->
+  <g transform="translate(440 330)">
+    <rect width="318" height="76" rx="20" fill="#fff" filter="url(#sh)"/>
+    <text x="22" y="46" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#3b2a4a">Hola, me</text>
+    <rect x="120" y="18" width="96" height="38" rx="12" fill="#c9f2d1"/>
+    <text x="168" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#14663b">llamo</text>
+    <text x="226" y="46" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#3b2a4a">Ana.</text>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkNTJiYWE2OC1hMzYxLTRiNGQtYTdmNC02ZGIyNDMxOWIwODkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaBlnfWQmmyk4qJZROJp0p2oAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4OTNmMTBjMi0yMzIyLTQ1N2EtOThhNi04OTk5NDE1NjhlNmFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoTDxFsRl79pVIbOK+GeXd/wAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggxUwQlf5yGm0tRQFxyEoOwLy47NWocVLQ/5wEqR/tBoqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOISs8xc7XnZCT1CGP4ymxsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIN0Jot/ZVolwtmF+JfbNbby0MzCgiMJl5UInSeoh4e0YZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSrzZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQ1MmJhYTY4LWEzNjEtNGI0ZC1hN2Y0LTZkYjI0MzE5YjA4OS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjg2YmMxZjQ1LTIyOWItNDAzMC05MmU1LTMxZGNiZDdhMjY1NnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDFTBCV/nIabS1FAXHISg7AvLjs1ahxUtD/nASpH+0GiqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg8KG/R/LSjGOh4q0fzByWO7B0xVv5BkGSj0gmzFH6F66iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggoLPoJwJ0iEbHCUprf+2+rUuC6Lp2p/tIPM6HymI3ITx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHQkK9wqW+Arf0+puA27+JqWLuUwF50X2fePU4ALBDPSU/6kRY30SPrGVidBIAr0aBCKvMWCRlVvgkFNgINtzrI=</c2pa:manifest></metadata></svg>

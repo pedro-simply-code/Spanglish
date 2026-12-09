@@ -76,8 +76,15 @@ export function EmailContent({
   const inactiveColor = theme.palette.text.secondary;
   const activeColor = theme.palette.primary.main;
 
-  useEffect(() => {
+  // A new message in the thread clears the reply box…
+  const [seenThreadTail, setSeenThreadTail] = useState(lastThreadTail);
+  if (seenThreadTail !== lastThreadTail) {
+    setSeenThreadTail(lastThreadTail);
     setText("");
+  }
+
+  // …and scrolls to it.
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [lastThreadTail]);
 

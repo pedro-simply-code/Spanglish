@@ -486,11 +486,8 @@ export function ClassroomLiveKitStage({
     return () => window.clearTimeout(id);
   }, [captions.active, captions.lines.length, liveRoom, liveTranscriptionOn, showInfo, t]);
 
-  useEffect(() => {
-    if (!showTranscriptUi && sidebarTab === "transcript") {
-      setSidebarTab("participants");
-    }
-  }, [showTranscriptUi, sidebarTab]);
+  // Without transcripts, the transcript tab shows the participants instead.
+  const activeSidebarTab = !showTranscriptUi && sidebarTab === "transcript" ? "participants" : sidebarTab;
 
   const resolveStageCameraIdentity = useCallback((layout: LayoutSnapshot) => {
     if (layout.viewMode === "speaker" && layout.pinnedIdentity) {
@@ -1731,7 +1728,7 @@ export function ClassroomLiveKitStage({
 
   const sidebarTabs = (
     <Tabs
-      value={sidebarTab}
+      value={activeSidebarTab}
       onChange={(_event, value: "participants" | "chat" | "transcript") => setSidebarTab(value)}
       variant="fullWidth"
       sx={{
@@ -1761,7 +1758,7 @@ export function ClassroomLiveKitStage({
             <Badge
               variant="dot"
               color="primary"
-              invisible={!captions.active || sidebarTab === "transcript"}
+              invisible={!captions.active || activeSidebarTab === "transcript"}
             >
               <IconFileText size={18} />
             </Badge>
@@ -1774,11 +1771,11 @@ export function ClassroomLiveKitStage({
   );
 
   const sidebarBody =
-    sidebarTab === "chat" ? (
+    activeSidebarTab === "chat" ? (
       <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
         <ClassroomChat messages={chatMessages} onSend={sendChat} />
       </Box>
-    ) : sidebarTab === "transcript" ? (
+    ) : activeSidebarTab === "transcript" ? (
       <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
         <ClassroomTranscriptPanel lines={captions.lines} active={captions.active} />
       </Box>
@@ -2174,7 +2171,7 @@ export function ClassroomLiveKitStage({
               <IconButton
                 size="small"
                 onClick={() => openSidebarTab("participants")}
-                sx={{ color: sidebarTab === "participants" && sidebarOpen ? "primary.main" : "#fff" }}
+                sx={{ color: activeSidebarTab === "participants" && sidebarOpen ? "primary.main" : "#fff" }}
               >
                 <IconUsers size={20} />
               </IconButton>
@@ -2183,7 +2180,7 @@ export function ClassroomLiveKitStage({
               <IconButton
                 size="small"
                 onClick={() => openSidebarTab("chat")}
-                sx={{ color: sidebarTab === "chat" && sidebarOpen ? "primary.main" : "#fff" }}
+                sx={{ color: activeSidebarTab === "chat" && sidebarOpen ? "primary.main" : "#fff" }}
               >
                 <IconMessageCircle size={20} />
               </IconButton>
@@ -2193,12 +2190,12 @@ export function ClassroomLiveKitStage({
                 <IconButton
                   size="small"
                   onClick={() => openSidebarTab("transcript")}
-                  sx={{ color: sidebarTab === "transcript" && sidebarOpen ? "primary.main" : "#fff" }}
+                  sx={{ color: activeSidebarTab === "transcript" && sidebarOpen ? "primary.main" : "#fff" }}
                 >
                   <Badge
                     variant="dot"
                     color="primary"
-                    invisible={!captions.active || (sidebarTab === "transcript" && sidebarOpen)}
+                    invisible={!captions.active || (activeSidebarTab === "transcript" && sidebarOpen)}
                   >
                     <IconFileText size={20} />
                   </Badge>

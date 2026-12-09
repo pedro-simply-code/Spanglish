@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -46,15 +46,22 @@ export function ChatsOverview({ initialChats, initialActiveChatId }: ChatsOvervi
   const [showInsideSidebar, setShowInsideSidebar] = useState(true);
   const [pending, startTransition] = useTransition();
 
-  activeChatIdRef.current = activeChatId;
+  // Realtime callbacks read the open chat from this ref; update it after each render.
+  useLayoutEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
 
-  useEffect(() => {
+  // New data from the server (a refresh) replaces the local copies.
+  const [seenChats, setSeenChats] = useState(initialChats);
+  if (seenChats !== initialChats) {
+    setSeenChats(initialChats);
     setChats(initialChats);
-  }, [initialChats]);
-
-  useEffect(() => {
+  }
+  const [seenActiveChatId, setSeenActiveChatId] = useState(initialActiveChatId);
+  if (seenActiveChatId !== initialActiveChatId) {
+    setSeenActiveChatId(initialActiveChatId);
     setActiveChatId(initialActiveChatId);
-  }, [initialActiveChatId]);
+  }
 
   const applyRealtimeMessages = useCallback((messages: AcademyRealtimeMessage[]) => {
     setChats((current) => {

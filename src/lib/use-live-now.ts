@@ -15,10 +15,8 @@ function liveIso(anchor: Anchor) {
  */
 export function useLiveNow(serverNow: string, tickMs = 60_000): string {
   const snapshotRef = useRef(serverNow);
-  const anchorRef = useRef<Anchor>({
-    serverMs: new Date(serverNow).getTime(),
-    clientMs: Date.now(),
-  });
+  // Set for real when the clock starts (in `subscribe`), before it is ever read.
+  const anchorRef = useRef<Anchor>({ serverMs: new Date(serverNow).getTime(), clientMs: 0 });
 
   const getSnapshot = useCallback(() => snapshotRef.current, []);
 

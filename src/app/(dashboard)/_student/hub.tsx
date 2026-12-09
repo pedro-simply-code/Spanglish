@@ -9,6 +9,7 @@ import { StudentHub } from "@/features/student-hub";
  *   /speak    Habla con la IA   (own page, see ai-section.tsx)
  *   /chat     Chatea con la IA  (own page)
  *   /study    Estudiar    (practice · vocabulary · materials)
+ *   /games    Juegos      (own pages: the games list and each game)
  *   /progress Mi progreso (progress · achievements)
  *   /credits  Mis créditos (credits · buy)
  */

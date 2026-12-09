@@ -34,7 +34,7 @@ import { startVoicePracticeAction } from "@/features/ai-practice/actions";
 import { SPEAK_PATH, UsageMeter } from "@/features/ai-practice/components/ai-practice-parts";
 import { LunaAvatar } from "@/features/ai-practice/components/luna-avatar";
 import { tokensLabel } from "@/lib/ai-credit-pricing";
-import { CUSTOM_SCENARIO, VOICE_TOPICS, type AiConversationSummary } from "@/lib/ai-practice";
+import { CUSTOM_SCENARIO, LUNA_TOPICS, type AiConversationSummary } from "@/lib/ai-practice";
 import { useAppToast } from "@/lib/use-app-toast";
 
 const PAGE_SIZE = 5;
@@ -138,7 +138,7 @@ export function LunaHome({
                 ) : null}
 
                 <Grid container spacing={1.5}>
-                  {VOICE_TOPICS.map((item) => (
+                  {LUNA_TOPICS.map((item) => (
                     <Grid key={item.key} size={{ xs: 6, sm: 4 }}>
                       <ButtonBase
                         disabled={pending || !canStart}

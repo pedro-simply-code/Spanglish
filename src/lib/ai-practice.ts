@@ -14,7 +14,16 @@ export const VOICE_TOPICS = [
   { key: "travel", emoji: "✈️", title: { es: "Viajes", en: "Travel" } },
   { key: "family", emoji: "👨‍👩‍👧", title: { es: "Tu familia", en: "Your family" } },
   { key: "job", emoji: "💼", title: { es: "Entrevista de trabajo", en: "Job interview" } },
+  // A game, started from /games/interrogatorio (not listed with Luna's topics).
+  { key: "detective", emoji: "🕵️", title: { es: "Interrogatorio: la pintura desaparecida", en: "Interrogation: the missing painting" }, game: true },
 ] as const;
+
+/** Luna's topics for the topic picker (games start from their own page). */
+export const LUNA_TOPICS = VOICE_TOPICS.filter((topic) => !("game" in topic));
+
+/** The voice interrogation game (see /games/interrogatorio). */
+export const DETECTIVE_VOICE_TOPIC = "detective" satisfies VoiceTopicKey;
+export const DETECTIVE_VOICE_SCENARIO = `${VOICE_SCENARIO_PREFIX}${DETECTIVE_VOICE_TOPIC}`;
 
 export type VoiceTopicKey = (typeof VOICE_TOPICS)[number]["key"];
 

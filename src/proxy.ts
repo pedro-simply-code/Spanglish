@@ -42,6 +42,7 @@ export const config = {
     "/checkout/:path*",
     "/credits/:path*",
     "/study/:path*",
+    "/games/:path*",
     "/pricing/:path*",
     "/apps/:path*",
   ],

@@ -48,3 +48,6 @@ next-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# Piper voice models (downloaded by scripts/voices)
+/scripts/voices/models/

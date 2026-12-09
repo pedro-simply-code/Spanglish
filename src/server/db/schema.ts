@@ -1389,3 +1389,58 @@ export const pushSubscriptions = pgTable(
     index("push_subscriptions_user_idx").on(table.userId),
   ],
 );
+
+/*
+ * Games store: each student's coins, 3D avatar and worn items, the best
+ * result of every game level (coins are paid from it) and what they bought.
+ */
+export const gameProfiles = pgTable(
+  "game_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    coins: integer("coins").notNull().default(0),
+    coinsEarned: integer("coins_earned").notNull().default(0),
+    /** The avatar of the creator (see `AvatarConfig`); null until the student makes one. */
+    avatar: jsonb("avatar").$type<Record<string, unknown> | null>(),
+    /** Worn store items by slot (hat, face, back, outfit, pet, frame, background, title). */
+    equipped: jsonb("equipped").$type<Record<string, string>>().notNull().default({}),
+    /** Coins paid today for replaying passed levels (capped per day). */
+    replayDay: text("replay_day"),
+    replayCoins: integer("replay_coins").notNull().default(0),
+    /** Progress saved in the browser before the store existed was paid once. */
+    pastProgressPaid: boolean("past_progress_paid").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("game_profiles_coins_check", sql`${table.coins} >= 0`)],
+);
+
+export const gameProgress = pgTable(
+  "game_progress",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recordKey: text("record_key").notNull(),
+    stars: smallint("stars").notNull(),
+    score: integer("score").notNull().default(0),
+    lastRewardAt: timestamp("last_reward_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.recordKey] })],
+);
+
+export const gamePurchases = pgTable(
+  "game_purchases",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    price: integer("price").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.itemId] })],
+);

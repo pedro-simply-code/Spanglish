@@ -9,7 +9,16 @@ import { VOICE_SCENARIO_PREFIX, VOICE_TOPICS, type VoiceTopicKey } from "@/lib/a
 
 export type VoiceGoal = { key: string; goal: string };
 
-type TopicSetup = { about: string; opening: string; goals: VoiceGoal[] };
+type TopicSetup = {
+  about: string;
+  opening: string;
+  goals: VoiceGoal[];
+  /**
+   * Role-play games: Luna plays this character instead of being herself, and
+   * the goals are clues she reveals when the student asks the right question.
+   */
+  persona?: string;
+};
 
 export const VOICE_TOPIC_SETUP: Record<VoiceTopicKey, TopicSetup> = {
   intro: {
@@ -74,6 +83,25 @@ export const VOICE_TOPIC_SETUP: Record<VoiceTopicKey, TopicSetup> = {
       { key: "questions", goal: "whether they have a question for you" },
     ],
   },
+  detective: {
+    about: "a detective role-play: the student interrogates you about a painting stolen from a museum",
+    persona: [
+      "You play Sofía Ramírez, the guide of the Museo de Antigua (Guatemala), in a detective game.",
+      "Last night the painting «El volcán» disappeared from the museum. You stole it, but you deny it and act calm and a little nervous.",
+      "Your story: you closed the museum doors last night and left at 8:30 pm, alone, carrying a big black bag (you say it had maps for tourists).",
+      "Only you and the director have the keys to the gallery; the director was traveling in Mexico.",
+    ].join(" "),
+    opening:
+      "Hoy juego a ser Sofía, la guía del Museo de Antigua, y tú eres el detective. Anoche desapareció la pintura «El volcán». Hazme preguntas en español para descubrir la verdad. … Buenas tardes, detective. ¿En qué le puedo ayudar?",
+    goals: [
+      { key: "where", goal: "where you were last night: in the museum, closing the doors" },
+      { key: "time", goal: "what time you left: at eight thirty (a las ocho y media)" },
+      { key: "alone", goal: "whether someone was with you: no, you were alone" },
+      { key: "bag", goal: "what you carried when you left: a big black bag (with maps, you claim)" },
+      { key: "keys", goal: "who has the gallery keys: only you and the director, who was in Mexico" },
+      { key: "confession", goal: "your confession: only once the student accuses you using the bag or the keys as evidence, admit the painting is in your bag" },
+    ],
+  },
 };
 
 /** Goals for a topic the student wrote. */
@@ -90,6 +118,12 @@ export const isVoiceTopic = (key: string): key is VoiceTopicKey => key in VOICE_
 export function voiceGoals(scenario: string): VoiceGoal[] {
   const key = scenario.startsWith(VOICE_SCENARIO_PREFIX) ? scenario.slice(VOICE_SCENARIO_PREFIX.length) : "";
   return isVoiceTopic(key) ? VOICE_TOPIC_SETUP[key].goals : CUSTOM_GOALS;
+}
+
+/** The character Luna plays in a role-play game, or null for her usual practice. */
+export function voicePersona(scenario: string): string | null {
+  const key = scenario.startsWith(VOICE_SCENARIO_PREFIX) ? scenario.slice(VOICE_SCENARIO_PREFIX.length) : "";
+  return isVoiceTopic(key) ? (VOICE_TOPIC_SETUP[key].persona ?? null) : null;
 }
 
 export const VOICE_EMOJI = "🎙️";

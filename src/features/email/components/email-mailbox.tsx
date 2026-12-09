@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -92,10 +92,20 @@ export function EmailMailbox({
   }, [searchParams, threadSessionId]);
   const composeOpen = searchParams.get("compose") === "1";
 
-  const [emails, setEmails] = useState<Email[]>(initialEmails);
+  // A deep link from a notification (?message=) to a message already in the
+  // list opens it from the first render: inbox, thread selected, marked read.
+  const [deepLinked] = useState(() => {
+    const linkedId = searchParams.get("message");
+    const linked = linkedId ? initialEmails.find((email) => email.id === linkedId) : undefined;
+    return linked && !linked.trash ? linked : null;
+  });
+  const [emails, setEmails] = useState<Email[]>(() =>
+    deepLinked?.inbox && deepLinked.unread
+      ? initialEmails.map((email) => (email.id === deepLinked.id ? { ...email, unread: false } : email))
+      : initialEmails,
+  );
   const emailsRef = useRef(emails);
-  emailsRef.current = emails;
-  const [filter, setFilter] = useState<EmailFilterId>(mailboxFilter);
+  const [filter, setFilter] = useState<EmailFilterId>(deepLinked ? "inbox" : mailboxFilter);
   const [search, setSearch] = useState(mailboxSearch);
   const pageCount = totalPages(mailboxTotal, DEFAULT_PAGE_SIZE);
 
@@ -124,7 +134,7 @@ export function EmailMailbox({
     params.delete("compose");
     router.push(`/apps/email?${params.toString()}`);
   };
-  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(deepLinked?.threadId ?? null);
   const selectedThreadIdRef = useRef<string | null>(null);
   const deepLinkHandled = useRef(false);
   const [composeDraft, setComposeDraft] = useState<{
@@ -137,7 +147,6 @@ export function EmailMailbox({
   } | null>(null);
   const [threadMessages, setThreadMessages] = useState<Email[]>([]);
   const threadMessagesRef = useRef<Email[]>([]);
-  threadMessagesRef.current = threadMessages;
 
   const lastMailEventCursorRef = useRef(
     (() => {
@@ -167,13 +176,12 @@ export function EmailMailbox({
   const resolvedComposeOpen = composeOpen || Boolean(urlDraft);
   const resolvedDraftId = composeDraftId ?? urlDraft?.id ?? null;
   const [isLeftSidebarOpen, setLeftSidebarOpen] = useState(false);
-  const [isRightSidebarOpen, setRightSidebarOpen] = useState(false);
+  const [isRightSidebarOpen, setRightSidebarOpen] = useState(Boolean(deepLinked));
 
   const lgUp = useMediaQuery((theme) => theme.breakpoints.up("lg"));
   const mdUp = useMediaQuery((theme) => theme.breakpoints.up("md"));
 
   const visibleEmails = emails;
-  selectedThreadIdRef.current = selectedThreadId;
 
   const activeEmail = useMemo(() => {
     if (!selectedThreadId) return undefined;
@@ -267,9 +275,16 @@ export function EmailMailbox({
   }, []);
 
   const syncMailboxListRef = useRef(syncMailboxList);
-  syncMailboxListRef.current = syncMailboxList;
   const syncActiveThreadRef = useRef(syncActiveThread);
-  syncActiveThreadRef.current = syncActiveThread;
+
+  // Realtime handlers read the latest values through these refs; update them after each render.
+  useLayoutEffect(() => {
+    emailsRef.current = emails;
+    threadMessagesRef.current = threadMessages;
+    selectedThreadIdRef.current = selectedThreadId;
+    syncMailboxListRef.current = syncMailboxList;
+    syncActiveThreadRef.current = syncActiveThread;
+  });
 
   const advanceMailCursor = (events: AcademyRealtimeMessage[]) => {
     for (const row of events) {
@@ -452,10 +467,15 @@ export function EmailMailbox({
     if (!messageId || deepLinkHandled.current) return;
     deepLinkHandled.current = true;
 
-    const found = emails.find((email) => email.id === messageId);
-    if (found && !found.trash) {
-      setFilter("inbox");
-      handleSelect(messageId);
+    if (deepLinked?.id === messageId) {
+      // Already open since the first render (see `deepLinked`): load the thread and tell the server it was read.
+      loadThread(deepLinked.threadId);
+      if (deepLinked.inbox && deepLinked.unread) {
+        markedReadRef.current.add(deepLinked.id);
+        startTransition(() => {
+          void markMailboxMessageRead(deepLinked.id);
+        });
+      }
       return;
     }
 

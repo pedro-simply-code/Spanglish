@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { forwardRef, useEffect, useState, type ReactElement, type Ref } from "react";
+import { forwardRef, useState, type ReactElement, type Ref } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -136,9 +136,12 @@ export function EmailCompose({
   const [discarding, setDiscarding] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
 
-  useEffect(() => {
+  // A different draft from the parent becomes the active one.
+  const [seenDraftId, setSeenDraftId] = useState(draftId);
+  if (seenDraftId !== draftId) {
+    setSeenDraftId(draftId);
     setActiveDraftId(draftId ?? null);
-  }, [draftId]);
+  }
 
   const hasDraftContent =
     recipients.length > 0 ||

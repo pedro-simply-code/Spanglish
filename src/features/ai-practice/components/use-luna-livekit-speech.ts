@@ -1,7 +1,7 @@
 "use client";
 
 import { type RemoteParticipant, Room, RoomEvent, Track } from "livekit-client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { prepareLunaLiveKitSessionAction } from "@/features/ai-practice/actions";
 import type { SpeechErrorKind, SpeechRate } from "@/features/ai-practice/components/use-spanish-speech";
 import { DEFAULT_VOICE_PREFS, type VoicePrefs } from "@/lib/spanish-tts";
@@ -20,6 +20,18 @@ const SPEED: Record<SpeechRate, "slow" | "normal" | "fast"> = {
 };
 
 const TTS_TIMEOUT_MS = 90_000;
+const RATE_KEY = "spanglish.luna.livekit.rate";
+
+/** The speed the student chose last time (saved in this browser), or null. */
+function readStoredRate(): SpeechRate | null {
+  try {
+    const rate = window.localStorage.getItem(RATE_KEY);
+    return rate && rate in SPEED ? (rate as SpeechRate) : null;
+  } catch {
+    return null;
+  }
+}
+const noSubscription = () => () => {};
 
 function estimateTtsPlaybackMs(text: string, rate: SpeechRate) {
   const factor = rate === "slow" ? 1.25 : rate === "fast" ? 0.82 : 1;
@@ -75,23 +87,20 @@ export function useLunaLiveKitSpeech(conversationId: string) {
   const [agentMissing, setAgentMissing] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
-  const [prefs, setPrefsState] = useState<VoicePrefs>(DEFAULT_VOICE_PREFS);
+  // Until the student changes them, the prefs use the speed saved last time.
+  const storedRate = useSyncExternalStore(noSubscription, readStoredRate, () => null);
+  const [chosenPrefs, setPrefsState] = useState<VoicePrefs | null>(null);
+  const prefs = useMemo<VoicePrefs>(
+    () => chosenPrefs ?? (storedRate ? { ...DEFAULT_VOICE_PREFS, rate: storedRate } : DEFAULT_VOICE_PREFS),
+    [chosenPrefs, storedRate],
+  );
 
   const setPrefs = useCallback((next: VoicePrefs) => {
     setPrefsState(next);
     try {
-      window.localStorage.setItem("spanglish.luna.livekit.rate", next.rate);
+      window.localStorage.setItem(RATE_KEY, next.rate);
     } catch {
       /* private mode */
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const rate = window.localStorage.getItem("spanglish.luna.livekit.rate");
-      if (rate && rate in SPEED) setPrefsState((value) => ({ ...value, rate: rate as SpeechRate }));
-    } catch {
-      /* ignore */
     }
   }, []);
 
@@ -167,9 +176,8 @@ export function useLunaLiveKitSpeech(conversationId: string) {
 
   useEffect(() => {
     let cancelled = false;
-    setAgentReady(false);
-    setAgentMissing(false);
-    setConnectError(false);
+    // The same Map lives for the whole hook; keep it for the cleanup.
+    const pending = pendingRef.current;
     agentWaitersRef.current = [];
   void (async () => {
       const prep = await prepareSessionOnce(conversationId);
@@ -303,9 +311,12 @@ export function useLunaLiveKitSpeech(conversationId: string) {
       cancelled = true;
       for (const done of agentWaitersRef.current.splice(0)) done(false);
       clearListenIdle();
-      const pending = pendingRef.current;
       pending.forEach((resolve) => resolve(false));
       pending.clear();
+      // Start clean for the next conversation (these begin as false).
+      setAgentReady(false);
+      setAgentMissing(false);
+      setConnectError(false);
       const track = agentTrackRef.current;
       const el = agentAudioRef.current;
       if (track && el) track.detach(el);

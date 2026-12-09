@@ -8,6 +8,7 @@ import {
   IconChartLine,
   IconClipboardList,
   IconCoin,
+  IconDeviceGamepad2,
   IconFileText,
   IconHome2,
   IconMail,
@@ -86,6 +87,12 @@ const navigationByRole: Record<RoleCode, NavSectionDefinition[]> = {
           href: "/study",
           icon: IconBook,
           matches: ["/practice", "/vocabulary", "/materials"],
+        },
+        {
+          titleKey: "nav.studentGames",
+          href: "/games",
+          icon: IconDeviceGamepad2,
+          matches: ["/games/"],
         },
         {
           titleKey: "nav.studentProgress",
