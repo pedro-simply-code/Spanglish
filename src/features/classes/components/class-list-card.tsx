@@ -1,7 +1,6 @@
 "use client";
 
 import Avatar from "@mui/material/Avatar";
-import AvatarGroup from "@mui/material/AvatarGroup";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -16,6 +15,7 @@ import {
 } from "@tabler/icons-react";
 import { useLocale, useTranslations } from "next-intl";
 import { defaultLocale, isAppLocale } from "@/i18n/config";
+import { AvatarGroup, avatarGroupSize } from "@/components/ui/avatar-group";
 import { LinkButton } from "@/components/ui/link-button";
 import { ClassStatusChip } from "@/features/classes/components/class-status-chip";
 import { classDetailHref, classRoomHref } from "@/features/classes/data";
@@ -189,7 +189,7 @@ export function ClassListCard({ item, now, policy, viewerId }: ClassListCardProp
             <Stack spacing={0.75} mt={1}>
               {isTeacher ? (
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <AvatarGroup max={3} sx={{ "& .MuiAvatar-root": { width: 24, height: 24, fontSize: 12 } }}>
+                  <AvatarGroup max={3} sx={avatarGroupSize(24)}>
                     {students.map((person) => (
                       <Avatar key={person.userId} src={person.image ?? undefined} alt={person.name}>
                         {person.name.charAt(0)}

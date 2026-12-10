@@ -2,7 +2,6 @@
 
 import type { ComponentType } from "react";
 import Avatar from "@mui/material/Avatar";
-import MuiAvatarGroup, { type AvatarGroupProps } from "@mui/material/AvatarGroup";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -11,7 +10,6 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import type { SxProps, Theme } from "@mui/material/styles";
 import {
   IconAlertTriangle,
   IconArrowRight,
@@ -34,6 +32,7 @@ import {
 } from "@tabler/icons-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
+import { AvatarGroup, avatarGroupSize } from "@/components/ui/avatar-group";
 import { LinkButton } from "@/components/ui/link-button";
 import { SectionCard } from "@/components/ui/section-card";
 import type { LiveClass } from "@/features/classes/types";
@@ -97,12 +96,6 @@ type TeacherOverviewProps = {
 
 const DAY = 24 * 60 * 60 * 1000;
 const INACTIVE_DAYS = 14;
-
-// AvatarGroup's overloaded MUI typing made TypeScript give up with TS2590 ("union type
-// too complex to represent") and broke the production build; a plain component type avoids it.
-const AvatarGroup = MuiAvatarGroup as ComponentType<AvatarGroupProps>;
-// Typed up front so the sx object is not inferred inside the JSX either.
-const SMALL_AVATARS: SxProps<Theme> = { "& .MuiAvatar-root": { width: 26, height: 26, fontSize: 13 } };
 
 /** Students who had classes with the teacher but have nothing booked for a while. */
 function quietStudents(classes: LiveClass[], nowMs: number) {
@@ -250,7 +243,7 @@ export function TeacherOverview({
                       </Typography>
                       {students(next).length ? (
                         <Stack direction="row" spacing={1} alignItems="center">
-                          <AvatarGroup max={3} sx={SMALL_AVATARS}>
+                          <AvatarGroup max={3} sx={avatarGroupSize(26)}>
                             {students(next).map((name) => (
                               <Avatar key={name}>{name.charAt(0)}</Avatar>
                             ))}
