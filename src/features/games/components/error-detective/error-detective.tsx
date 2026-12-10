@@ -13,12 +13,13 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { keyframes } from "@mui/material/styles";
-import { IconArrowLeft, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconBulb, IconMap, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconBulb, IconLock, IconMap, IconPlayerPause, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { CandyLevelMap, CandyMapDialog, remember, useGameFullscreen, useRemembered } from "@/features/games/components/candy-words/candy-parts";
 import { createCandySounds, type CandySounds } from "@/features/games/components/candy-words/candy-sounds";
 import { pickFresh } from "@/features/games/components/fresh-picks";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { Stars } from "@/features/games/components/game-parts";
 import { saveGameRecord, useGameRecords } from "@/features/games/components/use-game-records";
 import {
@@ -75,6 +76,7 @@ const pulse = keyframes`
 
 export function ErrorDetective() {
   const t = useTranslations("student.games.errors");
+  const tp = useTranslations("student.games.pause");
   const records = useGameRecords();
   const passedLevel = (number: number) => Boolean(records[detectiveRecord(number)]);
   // Opens where the student left off: the last level played (or the next one, if it was passed).
@@ -87,6 +89,11 @@ export function ErrorDetective() {
   /** Level 1, the first level of each CEFR band, and any level after a passed one. */
   const unlocked = (number: number) => number === 1 || passedLevel(number - 1) || DETECTIVE_LEVELS[number - 2]?.cefr !== DETECTIVE_LEVELS[number - 1]?.cefr;
   const [mapOpen, setMapOpen] = useState(false);
+  /** The pause menu: the clock stops (`pausedAt` is when it opened). */
+  const [paused, setPaused] = useState(false);
+  const [pausedAt, setPausedAt] = useState(0);
+  /** Changes when a case starts or is left: the waits of the old one do nothing. */
+  const round = useRef(0);
   const [ranking, setRanking] = useState(false);
   const { holder, fullscreen, toggleFullscreen } = useGameFullscreen();
 
@@ -121,6 +128,8 @@ export function ErrorDetective() {
   const foundTotal = log.length;
 
   const start = () => {
+    round.current++;
+    setPaused(false);
     setChosen(level.number);
     remember(LAST_LEVEL, String(level.number));
     setCaseNotes(pickFresh(`errors.${level.number}`, level.notes, level.notesPerCase));
@@ -159,7 +168,10 @@ export function ErrorDetective() {
       if (noteIndex === caseNotes.length - 1) {
         // Time left becomes bonus points.
         setScore((value) => value + Math.round(timeLeft) * 5);
-        window.setTimeout(() => finish(true), 900);
+        const mine = round.current;
+        window.setTimeout(() => {
+          if (round.current === mine) finish(true);
+        }, 900);
       }
     }
   };
@@ -194,9 +206,9 @@ export function ErrorDetective() {
     setPhase("playing");
   };
 
-  // The clock of the case.
+  // The clock of the case (it stops in the pause menu).
   useEffect(() => {
-    if (phase !== "playing" && phase !== "solved") return;
+    if ((phase !== "playing" && phase !== "solved") || paused) return;
     const timer = window.setInterval(() => {
       const left = Math.max(0, level.seconds - (now() - startedAt) / 1000);
       setTimeLeft(left);
@@ -211,6 +223,8 @@ export function ErrorDetective() {
   }, [phase, levelNumber, stars, score]);
 
   const pickLevel = (number: number) => {
+    round.current++;
+    setPaused(false);
     setChosen(number);
     remember(LAST_LEVEL, String(number));
     setPhase("ready");
@@ -220,6 +234,15 @@ export function ErrorDetective() {
   };
 
   const inCase = phase === "playing" || phase === "solved";
+  const pause = () => {
+    setPausedAt(now());
+    setPaused(true);
+  };
+  const unpause = () => {
+    // The time in the pause menu doesn't count.
+    setStartedAt((value) => value + (now() - pausedAt));
+    setPaused(false);
+  };
   const nextLevel = DETECTIVE_LEVELS[levelNumber];
   const barButton = { color: "#fff", borderRadius: 99, px: 1.25, fontWeight: 800, textTransform: "none", bgcolor: "rgba(255,255,255,.12)", "&:hover": { bgcolor: "rgba(255,255,255,.22)" }, "&.Mui-disabled": { color: "rgba(255,255,255,.4)" } } as const;
   const timeRatio = timeLeft / level.seconds;
@@ -256,9 +279,18 @@ export function ErrorDetective() {
             <Button size="small" startIcon={<IconTrophy size={17} />} onClick={() => setRanking(true)} sx={barButton}>
               {t("ranking")}
             </Button>
-            <Button size="small" startIcon={<IconMap size={17} />} disabled={inCase} onClick={() => setMapOpen(true)} sx={barButton}>
-              {t("levels")}
-            </Button>
+            {inCase ? (
+              <Button size="small" startIcon={<IconPlayerPause size={17} />} onClick={pause} sx={barButton}>
+                {tp("pause")}
+              </Button>
+            ) : null}
+            <Tooltip title={inCase ? tp("locked") : ""}>
+              <span>
+                <Button size="small" startIcon={inCase ? <IconLock size={17} /> : <IconMap size={17} />} disabled={inCase} onClick={() => setMapOpen(true)} sx={barButton}>
+                  {t("levels")}
+                </Button>
+              </span>
+            </Tooltip>
             <Tooltip title={muted ? t("soundOn") : t("soundOff")}>
               <IconButton size="small" onClick={() => setMuted((value) => !value)} sx={{ color: "#fff" }} aria-label={muted ? t("soundOn") : t("soundOff")}>
                 {muted ? <IconVolumeOff size={18} /> : <IconVolume size={18} />}
@@ -427,6 +459,9 @@ export function ErrorDetective() {
                       {t("nextLevel", { level: nextLevel.number })}
                     </Button>
                   ) : null}
+                  <Button variant="outlined" startIcon={<IconMap size={18} />} onClick={() => setMapOpen(true)}>
+                    {tp("chooseLevel")}
+                  </Button>
                   <Button component={Link} href="/games/grammar" startIcon={<IconArrowLeft size={18} />}>
                     {t("backToGames")}
                   </Button>
@@ -450,6 +485,17 @@ export function ErrorDetective() {
             />
           </CandyMapDialog>
           <GameLeaderboardDialog board="errors" tone="detective" open={ranking} onClose={() => setRanking(false)} />
+          {/* The pause menu: resume, choose another level or end the case (not solved). */}
+          <GamePauseDialog
+            open={paused}
+            tone="detective"
+            onResume={unpause}
+            onLevels={() => {
+              pickLevel(levelNumber);
+              setMapOpen(true);
+            }}
+            onQuit={() => pickLevel(levelNumber)}
+          />
         </Card>
       </Grid>
 

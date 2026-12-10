@@ -2682,6 +2682,7 @@
         "title": "Create your avatar",
         "description": "Your avatar",
         "listen": "Listen",
+        "inSpanish": "In Spanish:",
         "dragHint": "Drag the character to turn it.",
         "random": "Random",
         "nameLabel": "What's your name?",
@@ -2777,6 +2778,17 @@
         "error": "The leaderboard couldn't be loaded.",
         "close": "Close",
         "myRank": "Your place: #{rank} of {count}"
+      },
+      "pause": {
+        "title": "Paused",
+        "text": "The game is paused. What do you want to do?",
+        "pause": "Pause",
+        "resume": "Resume",
+        "levels": "Choose another level",
+        "quit": "End the level",
+        "notCompleted": "If you choose another level or end now, this level is not marked as completed.",
+        "locked": "Pause the game to choose another level",
+        "chooseLevel": "Choose another level"
       }
     }
   }

@@ -14,12 +14,13 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { keyframes } from "@mui/material/styles";
-import { IconArrowLeft, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconFlame, IconMap, IconPlayerPlay, IconRefresh, IconTrash, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconFlame, IconLock, IconMap, IconPlayerPause, IconPlayerPlay, IconRefresh, IconTrash, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { CandyLevelMap, CandyMapDialog, useGameFullscreen } from "@/features/games/components/candy-words/candy-parts";
 import { createCandySounds, type CandySounds } from "@/features/games/components/candy-words/candy-sounds";
 import { freshGenerated, pickOne } from "@/features/games/components/fresh-picks";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { Stars } from "@/features/games/components/game-parts";
 import { saveGameRecord, useGameRecords } from "@/features/games/components/use-game-records";
 import {
@@ -132,6 +133,7 @@ function newOrder(level: ChefLevel): Order {
 
 export function CrazyChef() {
   const t = useTranslations("student.games.chef");
+  const tp = useTranslations("student.games.pause");
   const records = useGameRecords();
   const [chosen, setChosen] = useState<number | null>(null);
   const firstOpen = CHEF_LEVELS.find((item) => !records[chefRecord(item.number)])?.number ?? CHEF_LEVELS.length;
@@ -153,6 +155,11 @@ export function CrazyChef() {
   const [leaving, setLeaving] = useState(false);
   const [muted, setMuted] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  /** The pause menu: the customer's patience stops (`pausedAt` is when it opened). */
+  const [paused, setPaused] = useState(false);
+  const [pausedAt, setPausedAt] = useState(0);
+  /** Changes when a shift starts or is left: the waits of the old one do nothing. */
+  const round = useRef(0);
   const [ranking, setRanking] = useState(false);
   const { holder, fullscreen, toggleFullscreen } = useGameFullscreen();
   const sounds = useRef<CandySounds | null>(null);
@@ -175,6 +182,8 @@ export function CrazyChef() {
   };
 
   const start = () => {
+    round.current++;
+    setPaused(false);
     setChosen(level.number);
     setCount(0);
     setHearts(HEARTS);
@@ -225,8 +234,11 @@ export function CrazyChef() {
     const left = timeLeft;
     setPhase("cooking");
     sfx()?.special();
+    const mine = round.current;
     window.setTimeout(() => sfx()?.pop(2), COOK_MS * 0.45);
-    window.setTimeout(() => judge(false, left), COOK_MS);
+    window.setTimeout(() => {
+      if (round.current === mine) judge(false, left);
+    }, COOK_MS);
   };
 
   const next = () => {
@@ -241,12 +253,15 @@ export function CrazyChef() {
       return;
     }
     setLeaving(true);
-    window.setTimeout(callCustomer, 450);
+    const mine = round.current;
+    window.setTimeout(() => {
+      if (round.current === mine) callCustomer();
+    }, 450);
   };
 
-  // The customer's patience (it stops while the food is cooking).
+  // The customer's patience (it stops while the food is cooking, and in the pause menu).
   useEffect(() => {
-    if (phase !== "order") return;
+    if (phase !== "order" || paused) return;
     const timer = window.setInterval(() => {
       const left = Math.max(0, level.patience - (now() - startedAt) / 1000);
       setTimeLeft(left);
@@ -262,6 +277,8 @@ export function CrazyChef() {
   }, [phase, levelNumber, stars, score]);
 
   const pickLevel = (number: number) => {
+    round.current++;
+    setPaused(false);
     setChosen(number);
     setPhase("ready");
     setOrder(null);
@@ -270,6 +287,15 @@ export function CrazyChef() {
 
   const unlocked = (number: number) => number === 1 || Boolean(records[chefRecord(number - 1)]) || CHEF_LEVELS[number - 2]?.cefr !== CHEF_LEVELS[number - 1]?.cefr;
   const inShift = phase === "order" || phase === "cooking" || phase === "result";
+  const pause = () => {
+    setPausedAt(now());
+    setPaused(true);
+  };
+  const resume = () => {
+    // The time in the pause menu doesn't count against the customer's patience.
+    setStartedAt((value) => value + (now() - pausedAt));
+    setPaused(false);
+  };
   const nextLevel = CHEF_LEVELS[levelNumber];
   const barButton = { color: "#fff", borderRadius: 99, px: 1.25, fontWeight: 800, textTransform: "none", bgcolor: "rgba(255,255,255,.12)", "&:hover": { bgcolor: "rgba(255,255,255,.22)" }, "&.Mui-disabled": { color: "rgba(255,255,255,.4)" } } as const;
   const patience = timeLeft / level.patience;
@@ -331,9 +357,18 @@ export function CrazyChef() {
             <Button size="small" startIcon={<IconTrophy size={17} />} onClick={() => setRanking(true)} sx={barButton}>
               {t("ranking")}
             </Button>
-            <Button size="small" startIcon={<IconMap size={17} />} disabled={inShift} onClick={() => setMapOpen(true)} sx={barButton}>
-              {t("levels")}
-            </Button>
+            {inShift ? (
+              <Button size="small" startIcon={<IconPlayerPause size={17} />} onClick={pause} sx={barButton}>
+                {tp("pause")}
+              </Button>
+            ) : null}
+            <Tooltip title={inShift ? tp("locked") : ""}>
+              <span>
+                <Button size="small" startIcon={inShift ? <IconLock size={17} /> : <IconMap size={17} />} disabled={inShift} onClick={() => setMapOpen(true)} sx={barButton}>
+                  {t("levels")}
+                </Button>
+              </span>
+            </Tooltip>
             <Tooltip title={muted ? t("soundOn") : t("soundOff")}>
               <IconButton size="small" onClick={() => setMuted((value) => !value)} sx={{ color: "#fff" }} aria-label={muted ? t("soundOn") : t("soundOff")}>
                 {muted ? <IconVolumeOff size={18} /> : <IconVolume size={18} />}
@@ -598,6 +633,9 @@ export function CrazyChef() {
                         <Button variant={phase === "won" ? "outlined" : "contained"} color="error" startIcon={<IconRefresh size={18} />} onClick={start}>
                           {t("again")}
                         </Button>
+                        <Button variant="outlined" color="error" startIcon={<IconMap size={18} />} onClick={() => setMapOpen(true)}>
+                          {tp("chooseLevel")}
+                        </Button>
                         <Button component={Link} href="/games/vocabulary" startIcon={<IconArrowLeft size={18} />}>
                           {t("backToGames")}
                         </Button>
@@ -640,6 +678,17 @@ export function CrazyChef() {
             />
           </CandyMapDialog>
           <GameLeaderboardDialog board="chef" tone="chef" open={ranking} onClose={() => setRanking(false)} />
+          {/* The pause menu: resume, choose another level or end the shift (not passed). */}
+          <GamePauseDialog
+            open={paused}
+            tone="chef"
+            onResume={resume}
+            onLevels={() => {
+              pickLevel(levelNumber);
+              setMapOpen(true);
+            }}
+            onQuit={() => pickLevel(levelNumber)}
+          />
         </Card>
       </Grid>
 

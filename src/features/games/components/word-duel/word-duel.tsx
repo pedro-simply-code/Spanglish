@@ -27,6 +27,7 @@ import {
   IconCircleXFilled,
   IconLock,
   IconMap,
+  IconPlayerPause,
   IconPlayerPlay,
   IconPlayerTrackNext,
   IconPokeball,
@@ -42,6 +43,7 @@ import { buyStoreItemAction, getGameProfileAction } from "@/features/games/actio
 import { CEFR_COLORS, CandyLevelMap, CandyMapDialog, remember, useGameFullscreen, useRemembered } from "@/features/games/components/candy-words/candy-parts";
 import { createCandySounds, type CandySounds } from "@/features/games/components/candy-words/candy-sounds";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { Stars } from "@/features/games/components/game-parts";
 import { COIN_EVENT, saveGameRecord, useGameRecords, type CoinEvent } from "@/features/games/components/use-game-records";
 import { CREATURES, RARITY_BONUS, RARITY_COLOR, STARTER_ID, creatureItemId, findCreature, type Creature } from "@/features/games/data/duel-creatures";
@@ -131,6 +133,9 @@ const blink = keyframes`
 `;
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+/** Thrown by a wait of a battle that was left from the pause menu: it stops that battle's steps. */
+class LeftBattle extends Error {}
 /** Clock and dice, kept outside the component (they are only used in event handlers). */
 const now = () => Date.now();
 const randomCategory = (): DuelCategory => (["vocab", "verbs", "phrases"] as const)[Math.floor(Math.random() * 3)]!;
@@ -143,12 +148,16 @@ const PARTNER_KEY = "spanglish.duel.partner";
 
 export function WordDuel() {
   const t = useTranslations("student.games.duel");
+  const tp = useTranslations("student.games.pause");
   const records = useGameRecords();
   const { holder, fullscreen, toggleFullscreen } = useGameFullscreen();
   const [chosen, setChosen] = useState<number | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [ranking, setRanking] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  /** The pause menu: the question's clock stops (`pausedAt` is when it opened). */
+  const [paused, setPaused] = useState(false);
+  const [pausedAt, setPausedAt] = useState(0);
 
   // Coins and creatures bought (from the account; null = signed out or offline).
   const [profile, setProfile] = useState<GameProfile | null | undefined>(undefined);
@@ -230,14 +239,29 @@ export function WordDuel() {
     return sounds.current;
   };
 
+  /** Changes when a battle starts or is left: the waits of the old one stop it (LeftBattle). */
+  const alive = useRef(0);
+  const sleep = async (ms: number) => {
+    const mine = alive.current;
+    await wait(ms);
+    if (alive.current !== mine) throw new LeftBattle();
+  };
+  const guard = async (run: () => Promise<void>) => {
+    try {
+      await run();
+    } catch (error) {
+      if (!(error instanceof LeftBattle)) throw error;
+    }
+  };
+
   /** Shows a message letter by letter, then waits a little. */
   const say = async (message: string, pause = 650) => {
     for (let i = 1; i <= message.length; i += 2) {
       setText(message.slice(0, i));
-      await wait(12);
+      await sleep(12);
     }
     setText(message);
-    await wait(pause);
+    await sleep(pause);
   };
 
   const effect = (item: Omit<Fx, "id">) => {
@@ -254,7 +278,10 @@ export function WordDuel() {
     return queues.current[category].pop()!;
   };
 
-  const start = async () => {
+  const start = () =>
+    guard(async () => {
+    alive.current++;
+    setPaused(false);
     queues.current = { vocab: [], verbs: [], phrases: [] };
     hp.current = { player: playerMax, rival: rivalMax };
     setPlayerHp(playerMax);
@@ -272,7 +299,7 @@ export function WordDuel() {
     await say(t("go", { partner: partner.name }), 400);
     await say(t("what", { partner: partner.name }), 0);
     setPhase("menu");
-  };
+    });
 
   const chooseMove = (move: MoveId) => {
     if (phase !== "menu" || pp[move] <= 0) return;
@@ -284,8 +311,11 @@ export function WordDuel() {
     setPhase("question");
   };
 
-  const submit = async (event?: FormEvent) => {
+  const submit = (event?: FormEvent) => {
     event?.preventDefault();
+    return guard(() => answerQuestion());
+  };
+  const answerQuestion = async () => {
     if (!question || answered.current) return;
     answered.current = true;
     const { move, item, startedAt } = question;
@@ -330,14 +360,14 @@ export function WordDuel() {
       const damage = Math.round(power * typeBonus * (perfect ? 1 : 0.5) * (critical ? 1.5 : 1) * (newStreak >= 3 ? 1.2 : 1) * jitter(0.9, 0.2));
       setShot({ id: ++fxId, from: "player", emoji: ELEMENT_EMOJI[partner.element] });
       effect({ who: "player", kind: "lunge" });
-      await wait(420);
+      await sleep(420);
       setShot(null);
       hp.current.rival = Math.max(0, hp.current.rival - damage);
       setRivalHp(hp.current.rival);
       effect({ who: "rival", kind: "hit", text: `-${damage}` });
       if (critical) sfx()?.special();
       else sfx()?.pop(perfect ? 2 : 1);
-      await wait(350);
+      await sleep(350);
       if (critical) await say(t("critical"), 600);
       if (typeBonus > 1) await say(t("superEffective"), 600);
       if (typeBonus < 1) await say(t("notEffective"), 600);
@@ -347,7 +377,7 @@ export function WordDuel() {
 
     if (hp.current.rival <= 0) {
       effect({ who: "rival", kind: "faint" });
-      await wait(400);
+      await sleep(400);
       await say(t("rivalFainted", { rival: rival.name }), 700);
       sfx()?.win();
       setPhase("won");
@@ -360,18 +390,18 @@ export function WordDuel() {
     const rivalDamage = Math.round(level.rivalDamage * rivalBonus * jitter(0.85, 0.3));
     setShot({ id: ++fxId, from: "rival", emoji: ELEMENT_EMOJI[rival.element] });
     effect({ who: "rival", kind: "lunge" });
-    await wait(420);
+    await sleep(420);
     setShot(null);
     hp.current.player = Math.max(0, hp.current.player - rivalDamage);
     setPlayerHp(hp.current.player);
     effect({ who: "player", kind: "hit", text: `-${rivalDamage}` });
     sfx()?.swap();
-    await wait(350);
+    await sleep(350);
     if (rivalBonus > 1) await say(t("superEffective"), 600);
     if (rivalBonus < 1) await say(t("notEffective"), 600);
     if (hp.current.player <= 0) {
       effect({ who: "player", kind: "faint" });
-      await wait(400);
+      await sleep(400);
       await say(t("partnerFainted", { partner: partner.name }), 700);
       sfx()?.lose();
       setPhase("lost");
@@ -383,7 +413,7 @@ export function WordDuel() {
 
   // The clock of the question.
   useEffect(() => {
-    if (phase !== "question" || !question) return;
+    if (phase !== "question" || !question || paused) return;
     const timer = window.setInterval(() => {
       const left = Math.max(0, seconds - (now() - question.startedAt) / 1000);
       setTimeLeft(left);
@@ -427,6 +457,25 @@ export function WordDuel() {
   };
 
   const fighting = phase !== "ready" && phase !== "won" && phase !== "lost";
+  const pause = () => {
+    setPausedAt(now());
+    setPaused(true);
+  };
+  const unpause = () => {
+    // The time in the pause menu doesn't count against the question's clock.
+    setQuestion((value) => (value ? { ...value, startedAt: value.startedAt + (now() - pausedAt) } : value));
+    setPaused(false);
+  };
+  /** From the pause menu: the battle ends now (the level is not passed). */
+  const leave = () => {
+    alive.current++;
+    answered.current = true;
+    setPaused(false);
+    setQuestion(null);
+    setFx([]);
+    setShot(null);
+    pickLevel(level.number);
+  };
   const fxFor = (who: "player" | "rival") => fx.filter((item) => item.who === who);
   const animationFor = (who: "player" | "rival") => {
     const list = fxFor(who);
@@ -466,9 +515,18 @@ export function WordDuel() {
                 <Button size="small" startIcon={<IconTrophy size={17} />} onClick={() => setRanking(true)} sx={barButton}>
                   {t("ranking")}
                 </Button>
-                <Button size="small" startIcon={<IconMap size={17} />} disabled={fighting} onClick={() => setMapOpen(true)} sx={barButton}>
-                  {t("levels")}
-                </Button>
+                {fighting ? (
+                  <Button size="small" startIcon={<IconPlayerPause size={17} />} onClick={pause} sx={barButton}>
+                    {tp("pause")}
+                  </Button>
+                ) : null}
+                <Tooltip title={fighting ? tp("locked") : ""}>
+                  <span>
+                    <Button size="small" startIcon={fighting ? <IconLock size={17} /> : <IconMap size={17} />} disabled={fighting} onClick={() => setMapOpen(true)} sx={barButton}>
+                      {t("levels")}
+                    </Button>
+                  </span>
+                </Tooltip>
                 <Tooltip title={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
                   <IconButton size="small" onClick={toggleFullscreen} sx={{ color: "#fff" }} aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
                     {fullscreen ? <IconArrowsMinimize size={18} /> : <IconArrowsMaximize size={18} />}
@@ -670,7 +728,7 @@ export function WordDuel() {
                         {t("again")}
                       </Button>
                       <Button variant="outlined" startIcon={<IconMap size={18} />} onClick={() => setMapOpen(true)} sx={{ borderRadius: 3 }}>
-                        {t("levels")}
+                        {tp("chooseLevel")}
                       </Button>
                     </Stack>
                   </Stack>
@@ -709,6 +767,17 @@ export function WordDuel() {
                 <CreatureShop profile={profile} partnerId={partner.id} owns={owns} buying={buying} error={shopError} onPick={pickPartner} onBuy={(creature) => void buy(creature)} />
               </CandyMapDialog>
               <GameLeaderboardDialog board="duel" tone="duel" open={ranking} onClose={() => setRanking(false)} />
+              {/* The pause menu: resume, choose another level or end the battle (not passed). */}
+              <GamePauseDialog
+                open={paused}
+                tone="duel"
+                onResume={unpause}
+                onLevels={() => {
+                  leave();
+                  setMapOpen(true);
+                }}
+                onQuit={leave}
+              />
             </Card>
           </Box>
         </Grid>

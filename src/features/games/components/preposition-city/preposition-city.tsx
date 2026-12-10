@@ -13,12 +13,13 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { keyframes } from "@mui/material/styles";
-import { IconArrowLeft, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconMap, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconLock, IconMap, IconPlayerPause, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { CandyLevelMap, CandyMapDialog, remember, useGameFullscreen, useRemembered } from "@/features/games/components/candy-words/candy-parts";
 import { createCandySounds, type CandySounds } from "@/features/games/components/candy-words/candy-sounds";
 import { freshGenerated, pickFresh } from "@/features/games/components/fresh-picks";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { Stars } from "@/features/games/components/game-parts";
 import { saveGameRecord, useGameRecords } from "@/features/games/components/use-game-records";
 import {
@@ -91,6 +92,7 @@ const CHEAT_KINDS = { leftRight: ["left", "right"], next: ["next"], front: ["fro
 
 export function PrepositionCity() {
   const t = useTranslations("student.games.city");
+  const tp = useTranslations("student.games.pause");
   const records = useGameRecords();
   const passedLevel = (number: number) => Boolean(records[cityRecord(number)]);
   // Opens where the student left off: the last level played (or the next one, if it was passed).
@@ -103,6 +105,10 @@ export function PrepositionCity() {
   /** Level 1, the first level of each CEFR band, and any level after a passed one. */
   const unlocked = (number: number) => number === 1 || passedLevel(number - 1) || CITY_LEVELS[number - 2]?.cefr !== CITY_LEVELS[number - 1]?.cefr;
   const [mapOpen, setMapOpen] = useState(false);
+  /** The pause menu is open. */
+  const [paused, setPaused] = useState(false);
+  /** Changes when a level starts or is left: the waits of the old one do nothing. */
+  const round = useRef(0);
   const [ranking, setRanking] = useState(false);
   const { holder, fullscreen, toggleFullscreen } = useGameFullscreen();
   const byId = (id: string) => level.buildings.find((item) => item.id === id)!;
@@ -132,6 +138,8 @@ export function PrepositionCity() {
   const occupant = new Map([...city.entries()].map(([id, lot]) => [lotKey(lot), id]));
 
   const start = () => {
+    round.current++;
+    setPaused(false);
     setChosen(level.number);
     remember(LAST_LEVEL, String(level.number));
     const pool = pickFresh(`city.${level.number}`, level.buildings, level.startWith + level.placements);
@@ -161,7 +169,9 @@ export function PrepositionCity() {
       setMessage({ good: true, text: tries === 0 ? t("perfect") : t("placed") });
       setPhase("placed");
       sfx()?.fill();
+      const mine = round.current;
       window.setTimeout(() => {
+        if (round.current !== mine) return;
         if (!queue.length) {
           setPhase("won");
           sfx()?.win();
@@ -189,6 +199,8 @@ export function PrepositionCity() {
   }, [phase, levelNumber, stars, score]);
 
   const pickLevel = (number: number) => {
+    round.current++;
+    setPaused(false);
     setChosen(number);
     remember(LAST_LEVEL, String(number));
     setPhase("ready");
@@ -278,9 +290,18 @@ export function PrepositionCity() {
             <Button size="small" startIcon={<IconTrophy size={17} />} onClick={() => setRanking(true)} sx={barButton}>
               {t("ranking")}
             </Button>
-            <Button size="small" startIcon={<IconMap size={17} />} disabled={playing} onClick={() => setMapOpen(true)} sx={barButton}>
-              {t("levels")}
-            </Button>
+            {playing ? (
+              <Button size="small" startIcon={<IconPlayerPause size={17} />} onClick={() => setPaused(true)} sx={barButton}>
+                {tp("pause")}
+              </Button>
+            ) : null}
+            <Tooltip title={playing ? tp("locked") : ""}>
+              <span>
+                <Button size="small" startIcon={playing ? <IconLock size={17} /> : <IconMap size={17} />} disabled={playing} onClick={() => setMapOpen(true)} sx={barButton}>
+                  {t("levels")}
+                </Button>
+              </span>
+            </Tooltip>
             <Tooltip title={muted ? t("soundOn") : t("soundOff")}>
               <IconButton size="small" onClick={() => setMuted((value) => !value)} sx={{ color: "#fff" }} aria-label={muted ? t("soundOn") : t("soundOff")}>
                 {muted ? <IconVolumeOff size={18} /> : <IconVolume size={18} />}
@@ -383,6 +404,9 @@ export function PrepositionCity() {
                             {t("nextLevel", { level: nextLevel.number })}
                           </Button>
                         ) : null}
+                        <Button variant="outlined" startIcon={<IconMap size={18} />} onClick={() => setMapOpen(true)}>
+                          {tp("chooseLevel")}
+                        </Button>
                         <Button component={Link} href="/games/grammar" startIcon={<IconArrowLeft size={18} />}>
                           {t("backToGames")}
                         </Button>
@@ -422,6 +446,17 @@ export function PrepositionCity() {
             />
           </CandyMapDialog>
           <GameLeaderboardDialog board="city" tone="city" open={ranking} onClose={() => setRanking(false)} />
+          {/* The pause menu: resume, choose another level or end this one (not completed). */}
+          <GamePauseDialog
+            open={paused}
+            tone="city"
+            onResume={() => setPaused(false)}
+            onLevels={() => {
+              pickLevel(levelNumber);
+              setMapOpen(true);
+            }}
+            onQuit={() => pickLevel(levelNumber)}
+          />
         </Card>
       </Grid>
 

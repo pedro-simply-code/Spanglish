@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Dialog from "@mui/material/Dialog";
@@ -13,7 +13,7 @@ import Typography from "@mui/material/Typography";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import { keyframes } from "@mui/material/styles";
-import { IconArrowsMaximize, IconArrowsMinimize, IconLock, IconMap, IconTrophy, IconX } from "@tabler/icons-react";
+import { IconArrowsMaximize, IconArrowsMinimize, IconLock, IconMap, IconPlayerPause, IconTrophy, IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import type { Tile } from "@/features/games/components/candy-words/candy-board";
 
@@ -583,15 +583,30 @@ export const GAME_TONES: Record<GameTone, { emoji: string; border: string; paper
   chef: { emoji: "🍽️", border: "#ffcc80", paper: "linear-gradient(180deg, #fffaf2 0%, #fff0dc 100%)", title: "#b23a2e", text: "#8d6e63", backdrop: "rgba(62, 39, 35, .55)", mine: "rgba(178, 58, 46, .1)", mineBorder: "#ef9a7a", avatar: "linear-gradient(135deg, #ff8a65, #d84315)" },
 };
 
+/**
+ * Where an in-game dialog opens: the element it is written in (the game card).
+ * Rendering the dialog into the card (instead of in place) keeps it readable
+ * by screen readers: MUI hides the card's other children, not the whole page.
+ * Put `<span ref={anchor} hidden />` next to the dialog and pass `host` as its container.
+ */
+export function useDialogHost() {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const anchor = useCallback((node: HTMLElement | null) => setHost(node?.parentElement ?? null), []);
+  return { anchor, host };
+}
+
 export function CandyMapDialog({ open, onClose, title, summary, children, tone = "candy" }: { open: boolean; onClose: () => void; title: string; summary: string; children: ReactNode; tone?: GameTone }) {
   const colors = GAME_TONES[tone];
   const t = useTranslations("student.games.candy");
-  // Rendered in place (no portal) and positioned over the game card, not the whole site.
+  const { anchor, host } = useDialogHost();
+  // Rendered into the game card and positioned over it, not the whole site.
   return (
+    <>
+    <span ref={anchor} hidden />
     <Dialog
-      open={open}
+      open={open && Boolean(host)}
       onClose={onClose}
-      disablePortal
+      container={host}
       disableScrollLock
       fullWidth
       maxWidth={false}
@@ -615,6 +630,7 @@ export function CandyMapDialog({ open, onClose, title, summary, children, tone =
         {children}
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 
@@ -703,8 +719,9 @@ export const useCandyFrame = () => useContext(CandyFrameContext);
 const toolButton = { height: 34, px: 1.25, borderRadius: 99, bgcolor: "rgba(255,255,255,.3)", color: "#fff", fontWeight: 900, fontSize: 13, gap: 0.5, "&:hover": { bgcolor: "rgba(255,255,255,.45)" } } as const;
 
 /** The top row of the game window: Palabras / Letras, the levels and fullscreen. */
-export function CandyToolbar({ onLevels, onRanking }: { onLevels: () => void; onRanking: () => void }) {
+export function CandyToolbar({ onLevels, onRanking, playing = false, onPause }: { onLevels: () => void; onRanking: () => void; playing?: boolean; onPause?: () => void }) {
   const t = useTranslations("student.games.candy");
+  const tp = useTranslations("student.games.pause");
   const { mode, setMode, fullscreen, toggleFullscreen } = useCandyFrame();
   return (
     <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1, pb: 1 }}>
@@ -727,12 +744,25 @@ export function CandyToolbar({ onLevels, onRanking }: { onLevels: () => void; on
           {t("ranking")}
         </Box>
       </ButtonBase>
-      <ButtonBase onClick={onLevels} sx={toolButton}>
-        <IconMap size={18} />
-        <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-          {t("map")}
-        </Box>
-      </ButtonBase>
+      {/* While a level is being played, the levels are locked: the pause menu is the way out. */}
+      {playing && onPause ? (
+        <ButtonBase onClick={onPause} sx={toolButton}>
+          <IconPlayerPause size={18} />
+          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+            {tp("pause")}
+          </Box>
+        </ButtonBase>
+      ) : null}
+      <Tooltip title={playing ? tp("locked") : ""}>
+        <span>
+          <ButtonBase onClick={onLevels} disabled={playing} sx={{ ...toolButton, opacity: playing ? 0.5 : 1 }}>
+            {playing ? <IconLock size={18} /> : <IconMap size={18} />}
+            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+              {t("map")}
+            </Box>
+          </ButtonBase>
+        </span>
+      </Tooltip>
       <Tooltip title={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
         <ButtonBase onClick={toggleFullscreen} aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")} sx={{ ...toolButton, px: 0, width: 34 }}>
           {fullscreen ? <IconArrowsMinimize size={18} /> : <IconArrowsMaximize size={18} />}

@@ -2682,6 +2682,7 @@
         "title": "Crea tu avatar",
         "description": "Tu avatar",
         "listen": "Escuchar",
+        "inSpanish": "En español:",
         "dragHint": "Arrastra el personaje para girarlo.",
         "random": "Al azar",
         "nameLabel": "¿Cómo te llamas?",
@@ -2777,6 +2778,17 @@
         "error": "No se pudo cargar la clasificación.",
         "close": "Cerrar",
         "myRank": "Tu posición: #{rank} de {count}"
+      },
+      "pause": {
+        "title": "Pausa",
+        "text": "El juego está en pausa. ¿Qué quieres hacer?",
+        "pause": "Pausa",
+        "resume": "Continuar",
+        "levels": "Elegir otro nivel",
+        "quit": "Terminar el nivel",
+        "notCompleted": "Si eliges otro nivel o terminas ahora, este nivel no se marca como completado.",
+        "locked": "Pausa el juego para elegir otro nivel",
+        "chooseLevel": "Elegir otro nivel"
       }
     }
   }

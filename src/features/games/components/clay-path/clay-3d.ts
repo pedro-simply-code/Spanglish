@@ -40,6 +40,10 @@ export type ClayGame = {
   leave: () => void;
   /** Puts the student's avatar in the game (it can change while playing). */
   setHero: (build: HeroBuilder) => void;
+  /** The pause menu: everything stops (and keys do nothing) while it is open. */
+  setPaused: (paused: boolean) => void;
+  /** Ends the level now (from the pause menu): back to the start, not passed. */
+  reset: () => void;
   destroy: () => void;
 };
 /** Makes the student's clay avatar (avatar-model.ts, loaded with Three.js). */
@@ -820,6 +824,7 @@ export function createClayGame(THREE: Three, RoundedBoxGeometry: RoundedBox, con
   let checkpoint = { ...start };
   let squash = 0;
   let state: ClayState = { status: "ready", challenge: null, solved: [] };
+  let paused = false;
   /** A challenge closed without answering stays closed until the explorer walks away. */
   let resting: string | null = null;
   let cameraX = start.x + 2;
@@ -840,7 +845,7 @@ export function createClayGame(THREE: Three, RoundedBoxGeometry: RoundedBox, con
   };
   const onKeyDown = (event: KeyboardEvent) => {
     // While a question is open (or the student types), the keys belong to React.
-    if (state.status !== "playing" || state.challenge || typing(event)) return;
+    if (paused || state.status !== "playing" || state.challenge || typing(event)) return;
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(event.code)) event.preventDefault();
     if ((event.code === "ArrowUp" || event.code === "KeyW" || event.code === "Space") && !keys.has(event.code)) body.buffer = JUMP_BUFFER;
     keys.add(event.code);
@@ -1135,7 +1140,9 @@ export function createClayGame(THREE: Three, RoundedBoxGeometry: RoundedBox, con
   let frame = 0;
   const render = () => {
     frame = requestAnimationFrame(render);
-    const dt = Math.min(clock.getDelta(), 1 / 30);
+    // Paused: the clock keeps ticking (no jump on resume) but nothing moves.
+    const delta = Math.min(clock.getDelta(), 1 / 30);
+    const dt = paused ? 0 : delta;
     time += dt;
     step(dt, time);
 
@@ -1185,19 +1192,33 @@ export function createClayGame(THREE: Three, RoundedBoxGeometry: RoundedBox, con
   render();
   bridge.onState(state);
 
+  /** Puts every clay piece and the explorer back as at the beginning. */
+  const rewind = () => {
+    for (const site of sites) {
+      if (site.solved) setSign(site, false);
+      site.solved = false;
+      site.progress = 0;
+      site.building = false;
+      if (site.data.kind === "boat") site.pieces[0]!.position.x = site.data.x1 - 1.3;
+    }
+    Object.assign(body, { x: start.x, y: start.y, vx: 0, vy: 0, onGround: true, facing: 1, launched: false });
+    checkpoint = { ...start };
+    resting = null;
+    keys.clear();
+    paused = false;
+  };
+
   return {
-    start: () => {
-      for (const site of sites) {
-        if (site.solved) setSign(site, false);
-        site.solved = false;
-        site.progress = 0;
-        site.building = false;
-        if (site.data.kind === "boat") site.pieces[0]!.position.x = site.data.x1 - 1.3;
-      }
-      Object.assign(body, { x: start.x, y: start.y, vx: 0, vy: 0, onGround: true, facing: 1, launched: false });
-      checkpoint = { ...start };
-      resting = null;
+    setPaused: (value) => {
+      paused = value;
       keys.clear();
+    },
+    reset: () => {
+      rewind();
+      emit({ status: "ready", challenge: null, solved: [] });
+    },
+    start: () => {
+      rewind();
       emit({ status: "playing", challenge: null, solved: [] });
     },
     solve: (id) => {

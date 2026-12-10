@@ -29,6 +29,7 @@ import {
   IconHeartFilled,
   IconLock,
   IconMap,
+  IconPlayerPause,
   IconPlayerPlay,
   IconPlayerTrackNext,
   IconRefresh,
@@ -40,6 +41,7 @@ import { useTranslations } from "next-intl";
 import { CEFR_COLORS, CandyMapDialog, remember, useGameFullscreen, useRemembered } from "@/features/games/components/candy-words/candy-parts";
 import { freshGenerated, pickOne } from "@/features/games/components/fresh-picks";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { Stars } from "@/features/games/components/game-parts";
 import { saveGameRecord, useGameRecords } from "@/features/games/components/use-game-records";
 import {
@@ -244,8 +246,25 @@ function startState(level: ConjugationLevel): BattleState {
   return { question, recent: [keyOf(question)], hp: level.hp, hearts: level.hearts, streak: 0, hits: 0, round: 0, result: null };
 }
 
-function Battle({ level, onExit, onNext }: { level: ConjugationLevel; onExit: () => void; onNext: (() => void) | null }) {
+function Battle({
+  level,
+  onExit,
+  onNext,
+  onPause,
+  onOver,
+  onLevels,
+}: {
+  level: ConjugationLevel;
+  onExit: () => void;
+  onNext: (() => void) | null;
+  /** Opens the pause menu (while fighting). */
+  onPause: () => void;
+  /** Tells the game whether the battle is over (won or lost): then other levels can be chosen. */
+  onOver: (over: boolean) => void;
+  onLevels: () => void;
+}) {
   const t = useTranslations("student.games.conjugation");
+  const tp = useTranslations("student.games.pause");
   const monsterName = useMonsterName();
   const [state, setState] = useState<BattleState>(() => startState(level));
   const [text, setText] = useState("");
@@ -272,6 +291,7 @@ function Battle({ level, onExit, onNext }: { level: ConjugationLevel; onExit: ()
     const nextHp = Math.max(0, hp - next.damage);
     const nextHearts = next.kind === "miss" ? hearts - 1 : hearts;
     if (nextHp <= 0) saveGameRecord(conjugationLevelRecord(level.number), conjugationStars(nextHearts, level.hearts));
+    if (nextHp <= 0 || nextHearts <= 0) onOver(true);
     setState({
       ...state,
       result: next,
@@ -293,6 +313,7 @@ function Battle({ level, onExit, onNext }: { level: ConjugationLevel; onExit: ()
   function restart() {
     setState(startState(level));
     setText("");
+    onOver(false);
   }
 
   const sayAnswer = (answer: string) => speakSpanish(question.say.replace("{answer}", answer));
@@ -320,9 +341,13 @@ function Battle({ level, onExit, onNext }: { level: ConjugationLevel; onExit: ()
             }}
           >
             <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Button size="small" startIcon={<IconArrowLeft size={16} />} onClick={onExit}>
-                {t("map")}
-              </Button>
+              {over ? (
+                <Box />
+              ) : (
+                <Button size="small" startIcon={<IconPlayerPause size={16} />} onClick={onPause}>
+                  {tp("pause")}
+                </Button>
+              )}
               <Stack direction="row" spacing={0.25} sx={{ color: "error.main" }} aria-label={t("heartsLeft", { count: hearts })}>
                 {Array.from({ length: level.hearts }, (_, index) =>
                   index < hearts ? <IconHeartFilled key={index} size={22} /> : <IconHeart key={index} size={22} />,
@@ -384,6 +409,9 @@ function Battle({ level, onExit, onNext }: { level: ConjugationLevel; onExit: ()
                   ) : null}
                   <Button variant={won && onNext ? "outlined" : "contained"} startIcon={<IconRefresh size={18} />} onClick={restart}>
                     {won ? t("again") : t("retry")}
+                  </Button>
+                  <Button variant="outlined" startIcon={<IconMap size={18} />} onClick={onLevels}>
+                    {tp("chooseLevel")}
                   </Button>
                   <Button variant="outlined" startIcon={<IconArrowLeft size={18} />} onClick={onExit}>
                     {t("map")}
@@ -581,10 +609,15 @@ const LAST_LEVEL = "spanglish.conjugation.last";
 
 export function ConjugationBattle() {
   const t = useTranslations("student.games.conjugation");
+  const tp = useTranslations("student.games.pause");
   const monsterName = useMonsterName();
   const records = useGameRecords();
   const [chosen, setChosen] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  /** The battle on screen is over (won or lost): other levels can be chosen. */
+  const [ended, setEnded] = useState(false);
+  /** The pause menu is open. */
+  const [paused, setPaused] = useState(false);
   const [battle, setBattle] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [ranking, setRanking] = useState(false);
@@ -611,8 +644,16 @@ export function ConjugationBattle() {
   function play(number: number) {
     pick(number);
     setBattle((value) => value + 1);
+    setEnded(false);
+    setPaused(false);
     setPlaying(true);
   }
+  /** Leaves the battle (from the pause menu: the level is not passed). */
+  const leave = () => {
+    setPaused(false);
+    setPlaying(false);
+  };
+  const fighting = playing && !ended;
 
   const record = records[conjugationLevelRecord(level.number)];
   const topics = [...new Set(level.tasks.flatMap(taskTopics))];
@@ -635,9 +676,18 @@ export function ConjugationBattle() {
             <Button size="small" startIcon={<IconTrophy size={17} />} onClick={() => setRanking(true)} sx={barButton}>
               {t("ranking")}
             </Button>
-            <Button size="small" startIcon={<IconMap size={17} />} disabled={playing} onClick={() => setMapOpen(true)} sx={barButton}>
-              {t("levels")}
-            </Button>
+            {fighting ? (
+              <Button size="small" startIcon={<IconPlayerPause size={17} />} onClick={() => setPaused(true)} sx={barButton}>
+                {tp("pause")}
+              </Button>
+            ) : null}
+            <Tooltip title={fighting ? tp("locked") : ""}>
+              <span>
+                <Button size="small" startIcon={fighting ? <IconLock size={17} /> : <IconMap size={17} />} disabled={fighting} onClick={() => setMapOpen(true)} sx={barButton}>
+                  {t("levels")}
+                </Button>
+              </span>
+            </Tooltip>
             <Tooltip title={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
               <IconButton size="small" onClick={toggleFullscreen} sx={{ color: "#fff" }} aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
                 {fullscreen ? <IconArrowsMinimize size={18} /> : <IconArrowsMaximize size={18} />}
@@ -652,6 +702,9 @@ export function ConjugationBattle() {
                 level={level}
                 onExit={() => setPlaying(false)}
                 onNext={next && unlocked(next.number) ? () => play(next.number) : null}
+                onPause={() => setPaused(true)}
+                onOver={setEnded}
+                onLevels={() => setMapOpen(true)}
               />
             ) : (
               <Stack spacing={2} alignItems="center" textAlign="center" sx={{ p: { xs: 2.5, md: 3.5 } }}>
@@ -707,11 +760,23 @@ export function ConjugationBattle() {
               stars={(number) => records[conjugationLevelRecord(number)]?.stars ?? 0}
               onPick={(number) => {
                 pick(number);
+                setPlaying(false);
                 setMapOpen(false);
               }}
             />
           </CandyMapDialog>
           <GameLeaderboardDialog board="conjugation" tone="battle" open={ranking} onClose={() => setRanking(false)} />
+          {/* The pause menu: resume, choose another level or end the battle (not passed). */}
+          <GamePauseDialog
+            open={paused}
+            tone="battle"
+            onResume={() => setPaused(false)}
+            onLevels={() => {
+              leave();
+              setMapOpen(true);
+            }}
+            onQuit={leave}
+          />
         </Card>
       </Box>
       </Grid>

@@ -10,13 +10,14 @@ import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import OutlinedInput from "@mui/material/OutlinedInput";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconBolt, IconBulb, IconHeart, IconHeartFilled, IconMap, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconStarFilled, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
+import { IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconBolt, IconBulb, IconHeart, IconHeartFilled, IconLock, IconMap, IconPlayerPause, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconStarFilled, IconTrophy, IconVolume, IconVolumeOff } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { CandyLevelMap, CandyMapDialog, Confetti, Fireworks, remember, useRemembered } from "@/features/games/components/candy-words/candy-parts";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { saveGameRecord, useGameRecords } from "@/features/games/components/use-game-records";
 import { type RainWord } from "@/features/games/data/word-rain";
 import { RAIN_LEVELS, rainLevelPace, rainLevelRecord, rainLevelStars } from "@/features/games/data/word-rain-levels";
@@ -84,6 +85,8 @@ type Action =
   | { type: "tick"; dt: number; r1: number; r2: number; r3: number }
   | { type: "input"; text: string }
   | { type: "reset" }
+  /** Ends the level now from the pause menu (not passed). */
+  | { type: "quit" }
   | { type: "hint" };
 
 const stripAccents = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -148,6 +151,8 @@ function reducer(state: State, action: Action): State {
       };
     case "reset":
       return state.status === "playing" ? state : initial();
+    case "quit":
+      return initial();
     case "tick": {
       if (state.status !== "playing") return state;
       const seconds = action.dt / 1000;
@@ -252,10 +257,13 @@ const atY = (y: number) => `${(y / FIELD_HEIGHT) * 100}%`;
 
 export function WordRain() {
   const t = useTranslations("student.games.rain");
+  const tp = useTranslations("student.games.pause");
   const records = useGameRecords();
   const [state, dispatch] = useReducer(reducer, undefined, initial);
   const [chosen, setChosen] = useState<number | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  /** The pause menu is open: the rain stops until it closes. */
+  const [paused, setPaused] = useState(false);
   const [ranking, setRanking] = useState(false);
   const passedLevel = (number: number) => Boolean(records[rainLevelRecord(number)]);
   // Opens where the student left off: the last level played (or the next one, if it was passed).
@@ -281,19 +289,30 @@ export function WordRain() {
     else void holder.current?.requestFullscreen?.().catch(() => undefined);
   };
 
-  // The game loop: one tick per animation frame while playing.
+  // The game loop: one tick per animation frame while playing (not while paused).
+  // A new tick waits until React has finished the previous one (its effects
+  // included): on fast screens (120–240 Hz) ticking every frame piled updates
+  // on top of each other ("Maximum update depth exceeded").
+  const settled = useRef(true);
   useEffect(() => {
-    if (state.status !== "playing") return;
+    settled.current = true;
+  });
+  useEffect(() => {
+    if (state.status !== "playing" || paused) return;
     let frame = 0;
     let previous = performance.now();
+    settled.current = true;
     const loop = (now: number) => {
+      frame = requestAnimationFrame(loop);
+      // (Never stuck: after a quarter of a second it ticks anyway.)
+      if (!settled.current && now - previous < 250) return;
+      settled.current = false;
       dispatch({ type: "tick", dt: Math.min(now - previous, 60), r1: Math.random(), r2: Math.random(), r3: Math.random() });
       previous = now;
-      frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [state.status]);
+  }, [state.status, paused]);
 
   // Sounds and music: what changed in the game since the last frame plays a sound.
   const muted = useRemembered(MUTED) === "1";
@@ -313,17 +332,17 @@ export function WordRain() {
     }
     const sfx = sounds.current;
     if (!sfx) return;
-    sfx.music(state.status === "playing");
+    sfx.music(state.status === "playing" && !paused);
     if (state.status !== "playing" && before.status === "playing") {
       if (state.status === "won") sfx.win();
-      else sfx.lose();
+      else if (state.status === "over") sfx.lose();
       return;
     }
     if (state.caught > before.caught) sfx.caught(state.streak);
     if (state.lives < before.lives) sfx.miss();
     if (state.hintsUsed > before.hintsUsed) sfx.hint();
     if (state.nextId > before.nextId && state.status === "playing") sfx.drip();
-  }, [muted, state.status, state.nextId, state.caught, state.lives, state.hintsUsed, state.streak]);
+  }, [muted, paused, state.status, state.nextId, state.caught, state.lives, state.hintsUsed, state.streak]);
   const toggleMuted = () => {
     remember(MUTED, muted ? "0" : "1");
     if (muted && state.status === "playing") {
@@ -346,7 +365,13 @@ export function WordRain() {
     // Fix the level being played: passing it changes which level is "next".
     setChosen(number);
     remember(LAST_LEVEL, String(number));
+    setPaused(false);
     dispatch({ type: "start", pool: target.words, level: rainLevelPace(number) });
+  };
+  /** From the pause menu: the level ends now (not passed) and goes back to its start screen. */
+  const quit = () => {
+    setPaused(false);
+    dispatch({ type: "quit" });
   };
   const pickLevel = (number: number) => {
     if (playing || !unlocked(number)) return;
@@ -384,9 +409,18 @@ export function WordRain() {
               <Button size="small" startIcon={<IconTrophy size={18} />} onClick={() => setRanking(true)} sx={{ ...pill, px: 1.5, textTransform: "none" }}>
                 {t("ranking")}
               </Button>
-              <Button size="small" startIcon={<IconMap size={18} />} disabled={playing} onClick={() => setMapOpen(true)} sx={{ ...pill, px: 1.5, textTransform: "none" }}>
-                {t("levelsTitle")}
-              </Button>
+              {playing ? (
+                <Button size="small" startIcon={<IconPlayerPause size={18} />} onClick={() => setPaused(true)} sx={{ ...pill, px: 1.5, textTransform: "none" }}>
+                  {tp("pause")}
+                </Button>
+              ) : null}
+              <Tooltip title={playing ? tp("locked") : ""}>
+                <span>
+                  <Button size="small" startIcon={playing ? <IconLock size={18} /> : <IconMap size={18} />} disabled={playing} onClick={() => setMapOpen(true)} sx={{ ...pill, px: 1.5, textTransform: "none", "&.Mui-disabled": { color: "rgba(255,255,255,.55)" } }}>
+                    {t("levelsTitle")}
+                  </Button>
+                </span>
+              </Tooltip>
               <Tooltip title={muted ? t("soundOn") : t("soundOff")}>
                 <IconButton size="small" onClick={toggleMuted} aria-label={muted ? t("soundOn") : t("soundOff")} sx={pill}>
                   {muted ? <IconVolumeOff size={18} /> : <IconVolume size={18} />}
@@ -542,6 +576,9 @@ export function WordRain() {
                           <Button variant="outlined" startIcon={<IconRefresh size={18} />} onClick={() => play(levelNumber)} sx={{ borderRadius: 5 }}>
                             {t("repeatLevel")}
                           </Button>
+                          <Button variant="outlined" startIcon={<IconMap size={18} />} onClick={() => setMapOpen(true)} sx={{ borderRadius: 5 }}>
+                            {tp("chooseLevel")}
+                          </Button>
                         </Stack>
                       </>
                     ) : (
@@ -562,9 +599,14 @@ export function WordRain() {
                             </Stack>
                           </>
                         ) : null}
-                        <Button variant="contained" startIcon={<IconRefresh size={18} />} onClick={() => play(levelNumber)} sx={{ borderRadius: 5, fontWeight: 900 }}>
-                          {t("tryAgain")}
-                        </Button>
+                        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, justifyContent: "center" }}>
+                          <Button variant="contained" startIcon={<IconRefresh size={18} />} onClick={() => play(levelNumber)} sx={{ borderRadius: 5, fontWeight: 900 }}>
+                            {t("tryAgain")}
+                          </Button>
+                          <Button variant="outlined" startIcon={<IconMap size={18} />} onClick={() => setMapOpen(true)} sx={{ borderRadius: 5 }}>
+                            {tp("chooseLevel")}
+                          </Button>
+                        </Stack>
                       </>
                     )}
                   </Stack>
@@ -574,7 +616,10 @@ export function WordRain() {
 
             {/* Typing: the text box, the accent keys and the hints. */}
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ mt: 1.25, p: 1.25, borderRadius: 3, bgcolor: "rgba(255,255,255,.92)", boxShadow: "0 6px 16px rgba(30, 40, 110, .2)" }}>
-              <TextField
+              {/* A bare OutlinedInput (no TextField/FormControl): FormControl re-syncs its
+                  state from passive effects on every render, and with the game re-rendering
+                  every animation frame that chain tripped React's nested-update guard. */}
+              <OutlinedInput
                 key={state.status}
                 value={state.input}
                 onChange={(event) => dispatch({ type: "input", text: event.target.value })}
@@ -584,7 +629,7 @@ export function WordRain() {
                 autoComplete="off"
                 size="small"
                 sx={{ flex: 1 }}
-                slotProps={{ htmlInput: { autoCapitalize: "none", spellCheck: false, lang: "es", style: { fontSize: 19 } } }}
+                slotProps={{ input: { autoCapitalize: "none", spellCheck: false, lang: "es", style: { fontSize: 19 } } }}
               />
               <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
                 {ACCENTS.map((letter) => (
@@ -633,6 +678,17 @@ export function WordRain() {
               </Typography>
             </CandyMapDialog>
             <GameLeaderboardDialog board="rain" tone="rain" open={ranking} onClose={() => setRanking(false)} />
+            {/* The pause menu: resume, choose another level or end this one (not passed). */}
+            <GamePauseDialog
+              open={paused}
+              tone="rain"
+              onResume={() => setPaused(false)}
+              onLevels={() => {
+                quit();
+                setMapOpen(true);
+              }}
+              onQuit={quit}
+            />
           </Card>
         </Grid>
 

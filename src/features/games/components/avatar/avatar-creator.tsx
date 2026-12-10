@@ -14,7 +14,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { IconCheck, IconChevronDown, IconDeviceFloppy, IconDice5, IconVolume } from "@tabler/icons-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { AvatarGear } from "@/features/games/components/avatar/avatar-model";
 import { AvatarStage } from "@/features/games/components/avatar/avatar-stage";
 import {
@@ -22,6 +22,7 @@ import {
   OUTFIT_PRESETS,
   applyGenderChange,
   describeAvatar,
+  describeAvatarEnglish,
   hairStylesForGender,
   normalizeCreatorAvatar,
   randomAvatarLook,
@@ -199,12 +200,10 @@ function ColorCardGrid({
   colors,
   value,
   onChange,
-  labelFor,
 }: {
   colors: readonly { id: string; hex: number; label: string }[];
   value: string;
   onChange: (id: string) => void;
-  labelFor?: (id: string) => string;
 }) {
   return (
     <Grid container spacing={0.75}>
@@ -212,7 +211,7 @@ function ColorCardGrid({
         <Grid key={color.id} size={{ xs: 4, sm: 3, md: 2.4 }}>
           <GridChoiceCard
             selected={value === color.id}
-            label={labelFor ? labelFor(color.id) : color.label}
+            label={color.label}
             onClick={() => onChange(color.id)}
             visual={<SwatchVisual color={color.hex} round />}
           />
@@ -256,27 +255,35 @@ export function AvatarCreator({
     setAvatar((value) => (value.gender === gender ? value : applyGenderChange(value, gender, true)));
   };
 
+  // Labels follow the interface language; the spoken description is always Spanish.
+  const english = useLocale() === "en";
+  const name = (item: { label: string; en: string }) => (english ? item.en : item.label);
+  const colorName = (id: string, form: "m" | "f" | "mp") => (english ? colorById(id).en : colorById(id)[form]);
   const description = describeAvatar(avatar);
+  const shownDescription = english ? describeAvatarEnglish(avatar) : description;
 
   const garmentSlots: { id: GarmentSlot; title: string; colorId: string; detail: string }[] = [
-    { id: "shirt", title: t("shirt"), colorId: avatar.shirt, detail: colorById(avatar.shirt).f },
-    { id: "pants", title: t("pants"), colorId: avatar.pants, detail: colorById(avatar.pants).m },
-    { id: "shoes", title: t("shoes"), colorId: avatar.shoes, detail: colorById(avatar.shoes).mp },
+    { id: "shirt", title: t("shirt"), colorId: avatar.shirt, detail: colorName(avatar.shirt, "f") },
+    { id: "pants", title: t("pants"), colorId: avatar.pants, detail: colorName(avatar.pants, "m") },
+    { id: "shoes", title: t("shoes"), colorId: avatar.shoes, detail: colorName(avatar.shoes, "mp") },
   ];
   const activeGarment = garmentSlots.find((slot) => slot.id === garmentSlot) ?? garmentSlots[0]!;
 
-  const genderLabel = GENDERS.find((g) => g.id === avatar.gender)?.label ?? "";
-  const skinLabel = SKIN_TONES.find((tone) => tone.id === avatar.skin)?.label ?? "";
-  const hairLabel = HAIR_STYLES.find((style) => style.id === avatar.hair)?.label ?? "";
+  const genderRow = GENDERS.find((g) => g.id === avatar.gender);
+  const skinRow = SKIN_TONES.find((tone) => tone.id === avatar.skin);
+  const hairRow = HAIR_STYLES.find((style) => style.id === avatar.hair);
+  const genderLabel = genderRow ? name(genderRow) : "";
+  const skinLabel = skinRow ? name(skinRow) : "";
+  const hairLabel = hairRow ? name(hairRow) : "";
   const hairSummary = hairHidesColor(avatar.hair)
     ? hairLabel
-    : `${hairLabel} · ${hairColorById(avatar.hairColor).label}`;
+    : `${hairLabel} · ${name(hairColorById(avatar.hairColor))}`;
   const outfitPreset = OUTFIT_PRESETS.find(
     (preset) => preset.shirt === avatar.shirt && preset.pants === avatar.pants && preset.shoes === avatar.shoes,
   );
   const outfitSummary = outfitPreset
-    ? outfitPreset.label
-    : `${colorById(avatar.shirt).f} · ${colorById(avatar.pants).m} · ${colorById(avatar.shoes).mp}`;
+    ? name(outfitPreset)
+    : `${colorName(avatar.shirt, "f")} · ${colorName(avatar.pants, "m")} · ${colorName(avatar.shoes, "mp")}`;
 
   return (
     <Grid container spacing={2} alignItems="stretch">
@@ -293,9 +300,14 @@ export function AvatarCreator({
               {t("description")}
             </Typography>
             <Stack direction="row" alignItems="flex-start" spacing={0.5}>
-              <Typography variant="body2" sx={{ flexGrow: 1 }}>
-                {description}
-              </Typography>
+              <Box sx={{ flexGrow: 1 }}>
+                <Typography variant="body2">{shownDescription}</Typography>
+                {english ? (
+                  <Typography variant="caption" color="text.secondary" lang="es" sx={{ display: "block", mt: 0.5, fontStyle: "italic", lineHeight: 1.35 }}>
+                    {t("inSpanish")} {description}
+                  </Typography>
+                ) : null}
+              </Box>
               <Button size="small" onClick={() => void speakSpanishAs(description, voiceGender(avatar.gender))} aria-label={t("listen")} sx={{ minWidth: 0, flexShrink: 0, p: 0.75, borderRadius: "50%" }}>
                 <IconVolume size={18} />
               </Button>
@@ -352,7 +364,7 @@ export function AvatarCreator({
                     <Grid key={gender.id} size={{ xs: 6 }}>
                       <GridChoiceCard
                         selected={avatar.gender === gender.id}
-                        label={gender.label}
+                        label={name(gender)}
                         onClick={() => setGender(gender.id)}
                         visual={
                           <Typography fontSize="1.6rem" lineHeight={1}>
@@ -372,7 +384,7 @@ export function AvatarCreator({
                     <Grid key={tone.id} size={{ xs: 6, sm: 3 }}>
                       <GridChoiceCard
                         selected={avatar.skin === tone.id}
-                        label={tone.label}
+                        label={name(tone)}
                         onClick={() => update({ skin: tone.id })}
                         visual={<SwatchVisual color={tone.hex} round size={34} />}
                       />
@@ -388,7 +400,7 @@ export function AvatarCreator({
                     <Grid key={style.id} size={{ xs: 6, sm: 4 }}>
                       <GridChoiceCard
                         selected={avatar.hair === style.id}
-                        label={style.label}
+                        label={name(style)}
                         onClick={() => update({ hair: style.id })}
                         visual={
                           <Typography fontSize="1.35rem" lineHeight={1}>
@@ -406,7 +418,7 @@ export function AvatarCreator({
                 ) : (
                   <>
                     <SectionTitle>{t("hairColor")}</SectionTitle>
-                    <ColorCardGrid colors={HAIR_COLORS} value={avatar.hairColor} onChange={(id) => update({ hairColor: id })} />
+                    <ColorCardGrid colors={HAIR_COLORS.map((color) => ({ id: color.id, hex: color.hex, label: name(color) }))} value={avatar.hairColor} onChange={(id) => update({ hairColor: id })} />
                   </>
                 )}
               </CreatorAccordion>
@@ -420,7 +432,7 @@ export function AvatarCreator({
                       <Grid key={preset.id} size={{ xs: 6, sm: 4 }}>
                         <GridChoiceCard
                           selected={active}
-                          label={preset.label}
+                          label={name(preset)}
                           onClick={() => update({ shirt: preset.shirt, pants: preset.pants, shoes: preset.shoes })}
                           visual={
                             <Typography fontSize="1.35rem" lineHeight={1}>
@@ -447,10 +459,9 @@ export function AvatarCreator({
                   ))}
                 </Grid>
                 <ColorCardGrid
-                  colors={AVATAR_COLORS.map((color) => ({ id: color.id, hex: color.hex, label: color.f }))}
+                  colors={AVATAR_COLORS.map((color) => ({ id: color.id, hex: color.hex, label: english ? color.en : color.f }))}
                   value={activeGarment.colorId}
                   onChange={(id) => update({ [garmentSlot]: id })}
-                  labelFor={(id) => colorById(id).f}
                 />
               </CreatorAccordion>
             </Box>

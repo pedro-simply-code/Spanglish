@@ -30,6 +30,7 @@ import {
   IconCircleCheckFilled,
   IconLock,
   IconMap,
+  IconPlayerPause,
   IconPlayerPlay,
   IconPlayerTrackNext,
   IconRefresh,
@@ -43,6 +44,7 @@ import { getGameProfileAction } from "@/features/games/actions";
 import { CEFR_COLORS, CandyMapDialog, remember, useGameFullscreen, useRemembered } from "@/features/games/components/candy-words/candy-parts";
 import { createClayGame, type ClayGame, type ClayState, type ClayTouch, type HeroBuilder } from "@/features/games/components/clay-path/clay-3d";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { GamePill, Keycap, Note } from "@/features/games/components/game-hud";
 import { Stars } from "@/features/games/components/game-parts";
 import { seededOrder } from "@/features/games/components/puzzle-players";
@@ -65,7 +67,7 @@ import {
   type ClayChallenge,
   type ClayOption,
 } from "@/features/games/data/clay-path";
-import { speakSpanishAs, type VoiceGender } from "@/lib/spanish-tts";
+import { speakSpanishAs, stopSpanishSpeech, type VoiceGender } from "@/lib/spanish-tts";
 import { hasVoiceClip } from "@/lib/voice-clips";
 
 /*
@@ -133,9 +135,12 @@ const EMPTY_ATTEMPT: Attempt = { placed: [], wrong: [], typed: "", note: null, t
 
 export function ClayPath() {
   const t = useTranslations("student.games.clay");
+  const tp = useTranslations("student.games.pause");
   const records = useGameRecords();
   const { holder: screen, fullscreen, toggleFullscreen } = useGameFullscreen();
   const [mapOpen, setMapOpen] = useState(false);
+  /** The pause menu is open: the 3D world stops. */
+  const [paused, setPaused] = useState(false);
   const [ranking, setRanking] = useState(false);
   const isDone = (index: number) => Boolean(records[clayLevelRecord(CLAY_LEVELS[index]!.id)]);
   // The first level of each CEFR band is open (start where you are); the second opens after the first.
@@ -278,6 +283,23 @@ export function ClayPath() {
     setChosen(levelIndex);
     remember(LAST_LEVEL, String(levelIndex));
     game.current?.start();
+  };
+
+  /** Opens or closes the pause menu (the world stops while it is open). */
+  const pauseGame = (value: boolean) => {
+    setPaused(value);
+    game.current?.setPaused(value);
+  };
+  /** From the pause menu: the level ends now (not passed) and goes back to its start. */
+  const quit = () => {
+    pauseGame(false);
+    stopSpanishSpeech();
+    game.current?.reset();
+    setMistakes(0);
+    setDialog([]);
+    setReply(null);
+    setAttempt(EMPTY_ATTEMPT);
+    setFlash(null);
   };
 
   const chooseLevel = (index: number) => {
@@ -502,9 +524,18 @@ export function ClayPath() {
             <Button size="small" startIcon={<IconTrophy size={17} />} onClick={() => setRanking(true)} sx={barButton}>
               {t("ranking")}
             </Button>
-            <Button size="small" startIcon={<IconMap size={17} />} disabled={playing} onClick={() => setMapOpen(true)} sx={barButton}>
-              {t("levels")}
-            </Button>
+            {playing ? (
+              <Button size="small" startIcon={<IconPlayerPause size={17} />} onClick={() => pauseGame(true)} sx={barButton}>
+                {tp("pause")}
+              </Button>
+            ) : null}
+            <Tooltip title={playing ? tp("locked") : ""}>
+              <span>
+                <Button size="small" startIcon={playing ? <IconLock size={17} /> : <IconMap size={17} />} disabled={playing} onClick={() => setMapOpen(true)} sx={barButton}>
+                  {t("levels")}
+                </Button>
+              </span>
+            </Tooltip>
             <Tooltip title={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
               <IconButton size="small" onClick={toggleFullscreen} sx={{ color: "#fff" }} aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")}>
                 {fullscreen ? <IconArrowsMinimize size={18} /> : <IconArrowsMaximize size={18} />}
@@ -719,7 +750,7 @@ export function ClayPath() {
                           {t("again")}
                         </Button>
                         <Button variant="outlined" startIcon={<IconMap size={18} />} onClick={() => setMapOpen(true)}>
-                          {t("levels")}
+                          {tp("chooseLevel")}
                         </Button>
                       </Stack>
                     </>
@@ -757,6 +788,17 @@ export function ClayPath() {
             />
           </CandyMapDialog>
           <GameLeaderboardDialog board="clay" tone="clay" open={ranking} onClose={() => setRanking(false)} />
+          {/* The pause menu: resume, choose another level or end this one (not completed). */}
+          <GamePauseDialog
+            open={paused}
+            tone="clay"
+            onResume={() => pauseGame(false)}
+            onLevels={() => {
+              quit();
+              setMapOpen(true);
+            }}
+            onQuit={quit}
+          />
         </Card>
         </Box>
       </Grid>

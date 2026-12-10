@@ -10,58 +10,60 @@ export type AvatarColor = {
   m: string;
   f: string;
   mp: string;
+  /** English name, for the interface when it is in English. */
+  en: string;
 };
 
 export const AVATAR_COLORS: AvatarColor[] = [
-  { id: "rojo", hex: 0xd63031, m: "rojo", f: "roja", mp: "rojos" },
-  { id: "azul", hex: 0x2f6fd6, m: "azul", f: "azul", mp: "azules" },
-  { id: "verde", hex: 0x2fa36b, m: "verde", f: "verde", mp: "verdes" },
-  { id: "amarillo", hex: 0xf2c14e, m: "amarillo", f: "amarilla", mp: "amarillos" },
-  { id: "anaranjado", hex: 0xf29e4c, m: "anaranjado", f: "anaranjada", mp: "anaranjados" },
-  { id: "morado", hex: 0x8e5bd0, m: "morado", f: "morada", mp: "morados" },
-  { id: "rosado", hex: 0xe86fa0, m: "rosado", f: "rosada", mp: "rosados" },
-  { id: "blanco", hex: 0xf2f2f2, m: "blanco", f: "blanca", mp: "blancos" },
-  { id: "negro", hex: 0x2b2b2b, m: "negro", f: "negra", mp: "negros" },
-  { id: "cafe", hex: 0x7a4e2d, m: "café", f: "café", mp: "cafés" },
-  { id: "gris", hex: 0x8e959c, m: "gris", f: "gris", mp: "grises" },
+  { id: "rojo", hex: 0xd63031, m: "rojo", f: "roja", mp: "rojos", en: "red" },
+  { id: "azul", hex: 0x2f6fd6, m: "azul", f: "azul", mp: "azules", en: "blue" },
+  { id: "verde", hex: 0x2fa36b, m: "verde", f: "verde", mp: "verdes", en: "green" },
+  { id: "amarillo", hex: 0xf2c14e, m: "amarillo", f: "amarilla", mp: "amarillos", en: "yellow" },
+  { id: "anaranjado", hex: 0xf29e4c, m: "anaranjado", f: "anaranjada", mp: "anaranjados", en: "orange" },
+  { id: "morado", hex: 0x8e5bd0, m: "morado", f: "morada", mp: "morados", en: "purple" },
+  { id: "rosado", hex: 0xe86fa0, m: "rosado", f: "rosada", mp: "rosados", en: "pink" },
+  { id: "blanco", hex: 0xf2f2f2, m: "blanco", f: "blanca", mp: "blancos", en: "white" },
+  { id: "negro", hex: 0x2b2b2b, m: "negro", f: "negra", mp: "negros", en: "black" },
+  { id: "cafe", hex: 0x7a4e2d, m: "café", f: "café", mp: "cafés", en: "brown" },
+  { id: "gris", hex: 0x8e959c, m: "gris", f: "gris", mp: "grises", en: "gray" },
 ];
 
 export const SKIN_TONES = [
-  { id: "clara", hex: 0xf1c7a1, label: "piel clara" },
-  { id: "triguena", hex: 0xd9a074, label: "piel trigueña" },
-  { id: "morena", hex: 0xb9784f, label: "piel morena" },
-  { id: "oscura", hex: 0x7d4f33, label: "piel oscura" },
+  { id: "clara", hex: 0xf1c7a1, label: "piel clara", en: "light skin" },
+  { id: "triguena", hex: 0xd9a074, label: "piel trigueña", en: "olive skin" },
+  { id: "morena", hex: 0xb9784f, label: "piel morena", en: "brown skin" },
+  { id: "oscura", hex: 0x7d4f33, label: "piel oscura", en: "dark skin" },
 ];
 
 export const HAIR_STYLES = [
-  { id: "corto", label: "pelo corto", emoji: "✂️", genders: ["hombre", "mujer"] as const },
-  { id: "degradado", label: "corte degradado", emoji: "💈", genders: ["hombre"] as const },
-  { id: "largo", label: "pelo largo", emoji: "🦱", genders: ["hombre", "mujer"] as const },
-  { id: "rizado", label: "pelo rizado", emoji: "🌀", genders: ["hombre", "mujer"] as const },
-  { id: "rapado", label: "pelo rapado", emoji: "🧑", genders: ["hombre"] as const },
-  { id: "coleta", label: "coleta", emoji: "🎀", genders: ["mujer"] as const },
-  { id: "trenzas", label: "trenzas", emoji: "🪢", genders: ["mujer"] as const },
+  { id: "corto", label: "pelo corto", en: "short hair", emoji: "✂️", genders: ["hombre", "mujer"] as const },
+  { id: "degradado", label: "corte degradado", en: "fade cut", emoji: "💈", genders: ["hombre"] as const },
+  { id: "largo", label: "pelo largo", en: "long hair", emoji: "🦱", genders: ["hombre", "mujer"] as const },
+  { id: "rizado", label: "pelo rizado", en: "curly hair", emoji: "🌀", genders: ["hombre", "mujer"] as const },
+  { id: "rapado", label: "pelo rapado", en: "buzz cut", emoji: "🧑", genders: ["hombre"] as const },
+  { id: "coleta", label: "coleta", en: "ponytail", emoji: "🎀", genders: ["mujer"] as const },
+  { id: "trenzas", label: "trenzas", en: "braids", emoji: "🪢", genders: ["mujer"] as const },
 ] as const;
 
 export const HAIR_COLORS = [
-  { id: "negro", hex: 0x1e1410, label: "negro" },
-  { id: "cafe", hex: 0x5a3a1c, label: "café" },
-  { id: "rubio", hex: 0xd9b24a, label: "rubio" },
-  { id: "pelirrojo", hex: 0xb5532a, label: "pelirrojo" },
-  { id: "gris", hex: 0xb8b8b8, label: "gris" },
+  { id: "negro", hex: 0x1e1410, label: "negro", en: "black" },
+  { id: "cafe", hex: 0x5a3a1c, label: "café", en: "brown" },
+  { id: "rubio", hex: 0xd9b24a, label: "rubio", en: "blond" },
+  { id: "pelirrojo", hex: 0xb5532a, label: "pelirrojo", en: "red" },
+  { id: "gris", hex: 0xb8b8b8, label: "gris", en: "gray" },
 ];
 
 export const HATS = [
-  { id: "ninguno", label: "sin sombrero", emoji: "—", genders: ["hombre", "mujer"] as const },
-  { id: "sombrero", label: "un sombrero", emoji: "🤠", genders: ["hombre", "mujer"] as const },
-  { id: "gorra", label: "una gorra", emoji: "🧢", genders: ["hombre", "mujer"] as const },
-  { id: "boina", label: "una boina", emoji: "🎩", genders: ["mujer"] as const },
+  { id: "ninguno", label: "sin sombrero", en: "no hat", emoji: "—", genders: ["hombre", "mujer"] as const },
+  { id: "sombrero", label: "un sombrero", en: "a hat", emoji: "🤠", genders: ["hombre", "mujer"] as const },
+  { id: "gorra", label: "una gorra", en: "a cap", emoji: "🧢", genders: ["hombre", "mujer"] as const },
+  { id: "boina", label: "una boina", en: "a beret", emoji: "🎩", genders: ["mujer"] as const },
 ] as const;
 
 /** Who the avatar is; it also picks the voice (a man's or a woman's). */
 export const GENDERS = [
-  { id: "hombre", voice: "male", label: "un chico", emoji: "👦" },
-  { id: "mujer", voice: "female", label: "una chica", emoji: "👧" },
+  { id: "hombre", voice: "male", label: "un chico", en: "a boy", emoji: "👦" },
+  { id: "mujer", voice: "female", label: "una chica", en: "a girl", emoji: "👧" },
 ] as const;
 
 export type HairStyle = (typeof HAIR_STYLES)[number]["id"];
@@ -69,12 +71,12 @@ export type AvatarGender = (typeof GENDERS)[number]["id"];
 export type HatStyle = (typeof HATS)[number]["id"];
 
 export const OUTFIT_PRESETS = [
-  { id: "escolar", label: "look escolar", emoji: "📚", shirt: "blanco", pants: "azul", shoes: "negro" },
-  { id: "deportivo", label: "look deportivo", emoji: "⚽", shirt: "verde", pants: "negro", shoes: "blanco" },
-  { id: "verano", label: "look de verano", emoji: "☀️", shirt: "amarillo", pants: "azul", shoes: "anaranjado" },
-  { id: "fiesta", label: "look de fiesta", emoji: "🎉", shirt: "morado", pants: "negro", shoes: "rosado" },
-  { id: "natural", label: "colores tierra", emoji: "🌿", shirt: "anaranjado", pants: "cafe", shoes: "gris" },
-  { id: "clasico", label: "azul y rojo", emoji: "🇲🇽", shirt: "rojo", pants: "azul", shoes: "negro" },
+  { id: "escolar", label: "look escolar", en: "school look", emoji: "📚", shirt: "blanco", pants: "azul", shoes: "negro" },
+  { id: "deportivo", label: "look deportivo", en: "sporty look", emoji: "⚽", shirt: "verde", pants: "negro", shoes: "blanco" },
+  { id: "verano", label: "look de verano", en: "summer look", emoji: "☀️", shirt: "amarillo", pants: "azul", shoes: "anaranjado" },
+  { id: "fiesta", label: "look de fiesta", en: "party look", emoji: "🎉", shirt: "morado", pants: "negro", shoes: "rosado" },
+  { id: "natural", label: "colores tierra", en: "earth tones", emoji: "🌿", shirt: "anaranjado", pants: "cafe", shoes: "gris" },
+  { id: "clasico", label: "azul y rojo", en: "blue and red", emoji: "🇲🇽", shirt: "rojo", pants: "azul", shoes: "negro" },
 ] as const;
 
 const hairStyleIds = () => HAIR_STYLES.map((style) => style.id);
@@ -225,6 +227,33 @@ export function describeAvatar(avatar: AvatarConfig) {
     ? ` También llevo ${extras.length > 1 ? `${extras.slice(0, -1).join(", ")} y ${extras.at(-1)}` : extras[0]}.`
     : "";
   return `${intro}Tengo ${hair}. ${clothes}${more}`;
+}
+
+/** The same description in English, shown when the interface is in English. */
+export function describeAvatarEnglish(avatar: AvatarConfig) {
+  const style = HAIR_STYLES.find((row) => row.id === avatar.hair);
+  const hair =
+    avatar.hair === "rapado" || avatar.hair === "degradado"
+      ? `a ${style?.en ?? "haircut"}`
+      : avatar.hair === "coleta"
+        ? `a ${hairColorById(avatar.hairColor).en} ponytail`
+        : avatar.hair === "trenzas"
+          ? `${hairColorById(avatar.hairColor).en} braids`
+          : `${(style?.en ?? "hair").replace(" hair", "")} ${hairColorById(avatar.hairColor).en} hair`;
+  const clothes = `I'm wearing a ${colorById(avatar.shirt).en} shirt, ${colorById(avatar.pants).en} pants and ${colorById(avatar.shoes).en} shoes.`;
+  const extras = [
+    avatar.hat === "sombrero" || avatar.hat === "gorra" || avatar.hat === "boina"
+      ? `a ${colorById(avatar.hatColor).en} ${avatar.hat === "sombrero" ? "hat" : avatar.hat === "gorra" ? "cap" : "beret"}`
+      : "",
+    avatar.glasses ? "glasses" : "",
+    avatar.backpack ? "a backpack" : "",
+  ].filter(Boolean);
+  const who = `I'm ${avatar.gender === "mujer" ? "a girl" : "a boy"}. `;
+  const intro = (avatar.name.trim() ? `My name is ${avatar.name.trim()}. ` : "") + who;
+  const more = extras.length
+    ? ` I also have ${extras.length > 1 ? `${extras.slice(0, -1).join(", ")} and ${extras.at(-1)}` : extras[0]}.`
+    : "";
+  return `${intro}I have ${hair}. ${clothes}${more}`;
 }
 
 const pickId = (value: unknown, ids: readonly string[], fallback: string) => (typeof value === "string" && ids.includes(value) ? value : fallback);

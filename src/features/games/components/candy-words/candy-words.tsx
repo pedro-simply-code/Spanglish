@@ -10,7 +10,7 @@ import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { IconArrowLeft, IconArrowRight, IconBulb, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconStarFilled, IconVolume, IconVolumeOff } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconBulb, IconMap, IconPlayerPlay, IconPlayerTrackNext, IconRefresh, IconStarFilled, IconVolume, IconVolumeOff } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import {
   SIZE,
@@ -55,6 +55,7 @@ import {
   starIn,
   pulse,
 } from "@/features/games/components/candy-words/candy-parts";
+import { GamePauseDialog } from "@/features/games/components/game-pause";
 import { createCandySounds, type CandySounds } from "@/features/games/components/candy-words/candy-sounds";
 import { GameLeaderboardDialog } from "@/features/games/components/game-leaderboard";
 import { saveGameRecord, useGameRecords } from "@/features/games/components/use-game-records";
@@ -88,6 +89,7 @@ let floatId = 0;
 
 export function CandyWords() {
   const t = useTranslations("student.games.candy");
+  const tp = useTranslations("student.games.pause");
   const records = useGameRecords();
   // Opens where the student left off: the last text played (or the next one, if it was completed).
   // The text is remembered by its id (an old number still works), so adding texts doesn't move it.
@@ -111,6 +113,10 @@ export function CandyWords() {
 
   const [board, setBoard] = useState<Board | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
+  /** The pause menu is open (the level goes on when it closes). */
+  const [paused, setPaused] = useState(false);
+  /** Changes when a level starts or is left: stops the animations of the old one. */
+  const round = useRef(0);
   const [filled, setFilled] = useState<number[]>([]);
   const [cheer, setCheer] = useState(0);
   const [moves, setMoves] = useState(level.moves);
@@ -169,6 +175,8 @@ export function CandyWords() {
   };
 
   const start = (index = levelIndex) => {
+    round.current++;
+    setPaused(false);
     const next = CANDY_LEVELS[index]!;
     setChosen(index);
     remember(CANDY_LAST.words, CANDY_LEVELS[index]!.id);
@@ -192,6 +200,9 @@ export function CandyWords() {
   };
 
   const chooseLevel = (index: number) => {
+    round.current++;
+    busy.current = false;
+    setPaused(false);
     setChosen(index);
     remember(CANDY_LAST.words, CANDY_LEVELS[index]!.id);
     setMoves(CANDY_LEVELS[index]!.moves);
@@ -235,20 +246,24 @@ export function CandyWords() {
 
   const play = async (a: Cell, b: Cell) => {
     const current = boardRef.current;
-    if (!current || busy.current || phase !== "playing") return;
+    if (!current || busy.current || phase !== "playing" || paused) return;
     busy.current = true;
+    // A level ended from the pause menu stops this move's animations.
+    const mine = round.current;
     setSelected(null);
     setHint(null);
     sfx()?.swap();
     let next = swapCells(current, a, b);
     put(next);
     await wait(190);
+    if (round.current !== mine) return;
     let step = resolveStep(next, [a, b]);
     if (!step.cleared.length && !step.created.length) {
       // No line: the candies go back.
       sfx()?.nope();
       put(current);
       await wait(190);
+      if (round.current !== mine) return;
       busy.current = false;
       return;
     }
@@ -279,10 +294,12 @@ export function CandyWords() {
       for (const { cell, tile } of step.created) holes[cell.r]![cell.c] = tile;
       put(holes);
       await wait(280);
+      if (round.current !== mine) return;
       setGhosts([]);
       next = emptied;
       put(next);
       await wait(330);
+      if (round.current !== mine) return;
       step = resolveStep(next);
     }
     if (!findMove(next)) {
@@ -290,6 +307,7 @@ export function CandyWords() {
       next = shuffle(next);
       put(next);
       await wait(300);
+      if (round.current !== mine) return;
     }
     busy.current = false;
     if (filledRef.current.length === level.answers.length) {
@@ -342,7 +360,7 @@ export function CandyWords() {
       {/* Left: the game. */}
       <Grid size={{ xs: 12, md: fullscreen ? 12 : 8, xl: fullscreen ? 12 : 9 }}>
         <Card ref={cardRef} elevation={9} sx={{ position: "relative", borderRadius: 4, overflow: "hidden", background: "linear-gradient(165deg, #ff9ec7 0%, #c59bff 50%, #7fd3ff 100%)", p: { xs: 1, sm: 1.5 }, ...(fullscreen ? { borderRadius: 0, minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center" } : {}) }}>
-          <CandyToolbar onLevels={() => setAllLevels(true)} onRanking={() => setRanking(true)} />
+          <CandyToolbar onLevels={() => setAllLevels(true)} onRanking={() => setRanking(true)} playing={phase === "playing"} onPause={() => setPaused(true)} />
           {/* Game bar: level, moves, blanks, points, sound. */}
           <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 1, pb: 1.25 }}>
             <Box sx={{ width: 62, height: 62, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", background: "radial-gradient(circle at 35% 30%, #fff 0 10%, #ffd1e6 30%, #ff4f9a 75%)", boxShadow: "inset 0 -4px 0 rgba(0,0,0,.18), 0 4px 10px rgba(90, 20, 80, .35)", color: "#fff", textShadow: "0 2px 3px rgba(0,0,0,.35)", animation: playing && moves <= 5 ? `${pulse} .8s ease-in-out infinite` : "none" }}>
@@ -527,6 +545,9 @@ export function CandyWords() {
                       <Button variant="outlined" color="secondary" startIcon={<IconRefresh size={18} />} onClick={() => start()} sx={{ borderRadius: 5 }}>
                         {t("again")}
                       </Button>
+                      <Button variant="outlined" color="secondary" startIcon={<IconMap size={18} />} onClick={() => setAllLevels(true)} sx={{ borderRadius: 5 }}>
+                        {tp("chooseLevel")}
+                      </Button>
                       {nextLevel === null ? (
                         <Button variant="outlined" component={Link} href="/games/vocabulary" startIcon={<IconArrowLeft size={18} />} sx={{ borderRadius: 5 }}>
                           {t("backToGames")}
@@ -542,15 +563,32 @@ export function CandyWords() {
                     <Typography variant="body2" color="text.secondary">
                       {t("lostText", { done: filled.length, total: level.answers.length })}
                     </Typography>
-                    <Button variant="contained" color="secondary" startIcon={<IconRefresh size={18} />} onClick={() => start()} sx={{ borderRadius: 5, fontWeight: 900 }}>
-                      {t("tryAgain")}
-                    </Button>
+                    <Stack direction="row" sx={{ flexWrap: "wrap", justifyContent: "center", gap: 1 }}>
+                      <Button variant="contained" color="secondary" startIcon={<IconRefresh size={18} />} onClick={() => start()} sx={{ borderRadius: 5, fontWeight: 900 }}>
+                        {t("tryAgain")}
+                      </Button>
+                      <Button variant="outlined" color="secondary" startIcon={<IconMap size={18} />} onClick={() => setAllLevels(true)} sx={{ borderRadius: 5 }}>
+                        {tp("chooseLevel")}
+                      </Button>
+                    </Stack>
                   </>
                 )}
               </Stack>
             </Stack>
           ) : null}
           </Box>
+
+          {/* The pause menu: resume, choose another level or end this one (not completed). */}
+          <GamePauseDialog
+            open={paused}
+            tone="candy"
+            onResume={() => setPaused(false)}
+            onLevels={() => {
+              chooseLevel(levelIndex);
+              setAllLevels(true);
+            }}
+            onQuit={() => chooseLevel(levelIndex)}
+          />
 
           {/* All the levels, in a window. */}
           <CandyMapDialog open={allLevels} onClose={() => setAllLevels(false)} title={t("map")} summary={t("mapSummary", { done: CANDY_LEVELS.filter((_, index) => completed(index)).length, total: CANDY_LEVELS.length })}>

@@ -13,7 +13,7 @@ import Typography from "@mui/material/Typography";
 import { IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { getLeaderboardAction } from "@/features/games/actions";
-import { GAME_TONES, type GameTone } from "@/features/games/components/candy-words/candy-parts";
+import { GAME_TONES, useDialogHost, type GameTone } from "@/features/games/components/candy-words/candy-parts";
 import { COIN_EVENT } from "@/features/games/components/use-game-records";
 import { type Leaderboard, type LeaderboardBoard, type LeaderboardRow } from "@/features/games/data/leaderboards";
 
@@ -64,6 +64,7 @@ function Row({ row, tone, rowRef }: { row: LeaderboardRow; tone: GameTone; rowRe
 export function GameLeaderboardDialog({ board, open, onClose, tone = "candy" }: { board: LeaderboardBoard; open: boolean; onClose: () => void; tone?: GameTone }) {
   const t = useTranslations("student.games.leaderboard");
   const colors = GAME_TONES[tone];
+  const { anchor, host } = useDialogHost();
   const [data, setData] = useState<Leaderboard | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
@@ -102,10 +103,12 @@ export function GameLeaderboardDialog({ board, open, onClose, tone = "candy" }: 
   const pageRows = shown.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
+    <>
+    <span ref={anchor} hidden />
     <Dialog
-      open={open}
+      open={open && Boolean(host)}
       onClose={onClose}
-      disablePortal
+      container={host}
       disableScrollLock
       fullWidth
       maxWidth={false}
@@ -168,5 +171,6 @@ export function GameLeaderboardDialog({ board, open, onClose, tone = "candy" }: 
         </Box>
       ) : null}
     </Dialog>
+    </>
   );
 }
